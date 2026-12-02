@@ -13,8 +13,13 @@ cd "$ROOT/android-app"
 TASK="${1:-assembleDebug}"
 GRADLE_BIN="$ROOT/toolchain/gradle-8.13/bin/gradle"
 if [ -x "$GRADLE_BIN" ]; then
+  # 仓库内便携工具链（本仓库开发/验证环境）
   exec "$GRADLE_BIN" --no-daemon "$TASK"
+elif command -v gradle >/dev/null 2>&1; then
+  # 系统已安装 Gradle（例如 CI 中由 gradle/actions/setup-gradle 准备）
+  exec gradle --no-daemon "$TASK"
 elif [ -f gradlew ]; then
+  # 回退到 Gradle wrapper（需要网络下载 distribution）
   exec ./gradlew --no-daemon "$TASK"
 else
   echo "未找到 Gradle，请安装 Gradle 8.13+ 或执行: gradle wrapper" >&2

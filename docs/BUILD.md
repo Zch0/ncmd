@@ -64,10 +64,40 @@ bash scripts/build.sh assembleDebug
   或自行设置 `GRADLE_USER_HOME`、`ANDROID_USER_HOME`、`HOME`。
 - **下载 Python 运行时/pip 很慢或失败**：Chaquopy 构建阶段需要访问 PyPI 与 Chaquopy 的
   Maven 仓库；可配置代理或重试（失败的下载会缓存，重跑会继续）。
+- **`gradle.properties` 不做本机路径绑定**：仓库内 `gradle.properties` 只放内存/并行度参数；
+  受限环境（如沙箱 HOME 不可写）所需的 `user.home` 由 `scripts/toolchain-env.sh` 在检测到
+  `toolchain/` 时通过 `JAVA_TOOL_OPTIONS` 注入，普通机器/CI 不受影响。
 - **AGP 自动安装 Build-Tools 34**：工程已固定 `buildToolsVersion = "35.0.0"`；
   若仍触发自动安装，说明 Gradle 使用了缓存的旧配置，清理 `android-app/.gradle` 后重试。
 - **内存不足（OOM / 极慢）**：`gradle.properties` 已针对 2GB 机器调低堆内存
   （Gradle 768m / Kotlin 512m）。内存更大的机器可调高 `org.gradle.jvmargs`。
+
+## 自动构建与发布（GitHub Actions）
+
+仓库自带工作流 [`.github/workflows/release.yml`](../.github/workflows/release.yml)：
+
+- 推送 `v*` 标签（标签必须与 `versionName` 一致）→ 自动构建 debug APK 并创建/更新 GitHub Release；
+- Actions 页面手动 `Run workflow` → 构建并上传 artifact（可关闭 Release，只验证构建）。
+
+工作流环境：`ubuntu-latest` + JDK 17（temurin）+ Python 3.14（`setup-python`，Chaquopy 要求构建机
+Python 与内置版本 major.minor 一致）+ Android SDK 35（`platforms;android-35`、`build-tools;35.0.0`）
++ Gradle 8.13（`gradle/actions/setup-gradle`，带缓存）。构建前写入 `android-app/local.properties`
+的 `sdk.dir`，然后调用 `scripts/build.sh assembleDebug`（有 `toolchain/` 用便携工具链，否则用
+`PATH` 中的 `gradle`，再回退 `gradlew`）。
+
+发布新版本：
+
+```bash
+# 1. 修改 android-app/app/build.gradle.kts 中的 versionCode / versionName
+# 2. 提交
+git commit -am "release: v1.0.1"
+# 3. 打标签并推送（工作流自动构建并发布 Release）
+git tag -a v1.0.1 -m "v1.0.1"
+git push origin main v1.0.1
+```
+
+Release 资产为 debug 签名 APK（可直接安装）与 `.sha256`；如需正式签名，在
+`app/build.gradle.kts` 配置 `signingConfigs`，keystore 通过 GitHub Actions secrets 注入即可。
 
 ## 签名与发布
 

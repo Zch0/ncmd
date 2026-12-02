@@ -1,5 +1,7 @@
 # NCM 下载器（pyncm Android）
 
+[![Build & Release APK](https://github.com/Zch0/ncmd/actions/workflows/release.yml/badge.svg)](https://github.com/Zch0/ncmd/actions/workflows/release.yml)
+
 > 仓库：<https://github.com/Zch0/ncmd>
 
 ## VIBE CODING WARNING!!!
@@ -8,6 +10,15 @@
 **Kotlin 原生 Material 3 界面 + Chaquopy 内嵌 Python，直接调用 pyncm 完成登录、解析与下载**。
 
 > 仅供个人学习研究与备份自己的音乐库使用，请支持正版音乐。下载内容版权归原权利人所有。
+
+## 下载安装
+
+- 直接下载：到 [Releases](https://github.com/Zch0/ncmd/releases) 下载最新的
+  `NCMDownloader-<版本>-debug.apk`，安装即可（Android 8.0+，arm64-v8a / x86_64）。
+- 或从源码自行构建（见下文「构建」）。
+
+> Release 中的 APK 由 GitHub Actions 在推送 `v*` 标签时自动构建并发布（debug 签名，
+> 仅供测试与个人使用；详见「自动构建与发布」）。
 
 ## 功能
 
@@ -107,6 +118,27 @@ adb install -r android-app/app/build/outputs/apk/debug/app-debug.apk
 - 支持 **arm64-v8a**（真机）与 **x86_64**（模拟器）；Python 3.12+ 仅提供 64 位运行时。
 - Android 8.0（API 26）及以上。
 
+## 自动构建与发布（GitHub Actions）
+
+- 工作流：[`.github/workflows/release.yml`](.github/workflows/release.yml)
+- 触发方式：
+  - 推送版本标签（如 `v1.0.1`）→ 自动构建并发布 Release；
+  - Actions 页面手动 `Run workflow`（可选是否发布 Release，关闭时只上传 artifact）。
+- 流程：JDK 17 + Python 3.14 + Android SDK 35 → `bash scripts/build.sh assembleDebug` →
+  校验 APK（包名 / 版本 / minSdk / 内嵌 Python 资产）→ 上传 artifact → 创建 Release
+  （附 APK 与 `.sha256`）。
+- 发布新版本：修改 `android-app/app/build.gradle.kts` 中的 `versionCode`/`versionName` 并提交，
+  再打与 `versionName` 一致的标签：
+
+  ```bash
+  git tag -a v1.0.1 -m "v1.0.1"
+  git push origin v1.0.1
+  ```
+
+  标签与 `versionName` 不一致时工作流会直接失败（避免发布错版本）。
+- Release 中的 APK 为 debug 签名，可直接安装；如需正式签名，在 `app/build.gradle.kts` 增加
+  `signingConfigs` 并在工作流中通过 secrets 注入 keystore 即可。
+
 ## 首次使用
 
 1. 打开 App → 点击「登录网易云账号」→ 在网页中登录（推荐扫码）→ 自动抓取 Cookie 返回。
@@ -117,8 +149,8 @@ adb install -r android-app/app/build/outputs/apk/debug/app-debug.apk
 
 ## 交付物
 
-- 可安装 APK：构建生成的 `android-app/app/build/outputs/apk/debug/app-debug.apk`
-  （可复制为 `dist/NCMDownloader-1.0.0-debug.apk`；APK 按 `.gitignore` 不入库）
+- 可安装 APK：从 [Releases](https://github.com/Zch0/ncmd/releases) 下载（由 Actions 自动构建）；
+  本地构建产物在 `android-app/app/build/outputs/apk/debug/app-debug.apk`（按 `.gitignore` 不入库）
 - 源码：`android-app/`（Kotlin UI + Python 引擎）、`pyncm/`（内置 pyncm 源码）、
   `scripts/`、`docs/`
 - 验证脚本：`scripts/verify.sh`（APK 元信息/签名/内嵌 Python 资产/真实下载冒烟测试）
