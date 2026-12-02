@@ -52,6 +52,8 @@ bash scripts/build.sh assembleDebug
   `android-app/app/build/outputs/apk/debug/app-debug.apk`（46,568,068 B，
   sha256 `183a8bffc5170ebf7640350dd169b7d3179300464162e9ae9b9933963687f016`）。
 - 发布副本：`dist/NCMDownloader-1.0.0-debug.apk`（同一文件；versionCode 1）。
+- GitHub Release 中的 APK 由 `.github/workflows/release.yml` 在 GitHub Actions 上自动构建
+  （debug 签名），与本机构建产物字节可能略有差异；其 sha256 以 Release 页面的 `.sha256` 附件为准。
 - 构建过程实际执行了 Chaquopy：下载 Python 3.14 arm64/x86_64 运行时、pip 安装
   `requests/mutagen/tqdm/coloredlogs`、编译 `ncm_engine.py` + vendored `pyncm` 为 `.pyc`、
   打包 `assets/chaquopy/*`、D8 打包并签名。
