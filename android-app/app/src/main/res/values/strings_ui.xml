@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  二级页面（设置 / 日志 / 网页登录 / 帮助）的全部文案。
+  约定：所有字符串资源以 ui_ 前缀命名，避免与 strings.xml 冲突。
+-->
+<resources>
+
+    <!-- ==================== 通用 ==================== -->
+    <string name="ui_action_cancel">取消</string>
+    <string name="ui_action_ok">确定</string>
+    <string name="ui_action_save">保存</string>
+    <string name="ui_action_close">关闭</string>
+    <string name="ui_action_confirm">确认</string>
+    <string name="ui_action_back">返回</string>
+
+    <!-- ==================== 设置页 ==================== -->
+    <string name="ui_settings_title">设置</string>
+    <string name="ui_settings_search_hint">搜索设置项，例如“音质”“保活”“Cookie”</string>
+    <string name="ui_settings_search_empty">没有找到匹配的设置项\n试试更短的关键词</string>
+    <string name="ui_settings_locate_keepalive">已定位到“保活”分类</string>
+
+    <string name="ui_settings_category_account">账号</string>
+    <string name="ui_settings_category_download">下载</string>
+    <string name="ui_settings_category_keepalive">保活</string>
+    <string name="ui_settings_category_log_debug">日志与调试</string>
+    <string name="ui_settings_category_about">关于与帮助</string>
+
+    <!-- 账号 -->
+    <string name="ui_settings_account_status">当前登录状态</string>
+    <string name="ui_settings_account_not_login">未登录（匿名会话，仅可下载免费歌曲）</string>
+    <string name="ui_settings_account_logged_in">已登录：%1$s</string>
+    <string name="ui_settings_account_uid">UID：%1$d</string>
+    <string name="ui_settings_account_vip">VIP：%1$s</string>
+    <string name="ui_settings_account_level">Lv.%1$d</string>
+    <string name="ui_settings_account_expired">登录状态可能已失效，请重新登录</string>
+    <string name="ui_settings_login_web">网页登录</string>
+    <string name="ui_settings_relogin">重新登录</string>
+    <string name="ui_settings_login_sub">扫码或手机号登录，自动获取 Cookie</string>
+    <string name="ui_settings_relogin_sub">更新 Cookie，重新验证账号状态</string>
+    <string name="ui_settings_manual_cookie">手动输入 Cookie</string>
+    <string name="ui_settings_manual_cookie_sub">粘贴浏览器 Cookie 或 MUSIC_U 值</string>
+    <string name="ui_settings_logout">退出登录</string>
+    <string name="ui_settings_logout_sub">清除本机保存的 Cookie</string>
+    <string name="ui_settings_logout_disabled_sub">当前未登录</string>
+    <string name="ui_settings_logout_confirm_title">退出登录？</string>
+    <string name="ui_settings_logout_confirm_message">将清除本机保存的登录 Cookie，需要重新登录后才能下载完整歌单与高音质歌曲。</string>
+    <string name="ui_settings_logout_confirm">退出登录</string>
+    <string name="ui_settings_refresh_account">刷新账号信息</string>
+    <string name="ui_settings_refresh_account_sub">重新获取昵称、VIP 与等级</string>
+    <string name="ui_settings_refresh_account_started">正在刷新账号信息…</string>
+    <string name="ui_settings_login_success">登录成功</string>
+    <string name="ui_settings_login_failed">登录失败，请重试或手动输入 Cookie</string>
+    <string name="ui_settings_open_settings_failed">无法打开系统设置，请手动前往系统设置</string>
+
+    <!-- 下载 -->
+    <string name="ui_settings_save_location">保存位置</string>
+    <string name="ui_settings_save_location_sub">点击选择文件夹，支持 SD 卡</string>
+    <string name="ui_settings_save_current">当前：%1$s</string>
+    <string name="ui_settings_save_path">路径：%1$s</string>
+    <string name="ui_settings_save_change">更改</string>
+    <string name="ui_settings_save_reset">恢复默认（应用私有目录）</string>
+    <string name="ui_settings_save_reset_sub">无需任何权限，卸载应用时会一并删除</string>
+    <string name="ui_settings_save_reset_done">已恢复为应用私有目录</string>
+    <string name="ui_settings_save_changed">保存位置已更新：%1$s</string>
+    <string name="ui_settings_save_failed">无法保存下载位置，请重新选择</string>
+
+    <string name="ui_settings_quality">音质</string>
+    <string name="ui_settings_quality_sub">音质越高文件越大；无损、Hi-Res 与母带需要 VIP</string>
+    <string name="ui_settings_quality_current">当前：%1$s</string>
+    <string name="ui_settings_quality_pick">选择音质</string>
+
+    <string name="ui_settings_concurrency">同时下载数</string>
+    <string name="ui_settings_concurrency_sub">同时下载的歌曲数量，网络较差时建议 1-2</string>
+    <string name="ui_settings_concurrency_value">当前：%1$d 首</string>
+    <string name="ui_settings_concurrency_pick">选择同时下载数</string>
+    <string name="ui_settings_concurrency_option">%1$d 首</string>
+
+    <string name="ui_settings_template">文件命名模板</string>
+    <string name="ui_settings_template_sub">可用占位符：{no} {title} {artists} {album} {year} {id}</string>
+    <string name="ui_settings_template_value">当前：%1$s</string>
+    <string name="ui_settings_template_pick">选择命名模板</string>
+    <string name="ui_settings_template_custom">自定义…</string>
+    <string name="ui_settings_template_custom_title">自定义文件命名模板</string>
+    <string name="ui_settings_template_custom_hint">例如：{no}. {title} - {artists}</string>
+    <string name="ui_settings_template_custom_helper">非法字符会被自动替换，文件名主体最长 120 字符</string>
+    <string name="ui_settings_template_empty">模板不能为空，已保留原模板</string>
+
+    <string name="ui_settings_lyrics">下载歌词</string>
+    <string name="ui_settings_lyrics_sub">同时保存同名 .lrc 歌词文件</string>
+    <string name="ui_settings_tag_audio">写入音频标签</string>
+    <string name="ui_settings_tag_audio_sub">写入歌名、歌手、专辑等信息</string>
+    <string name="ui_settings_save_cover">保存封面</string>
+    <string name="ui_settings_save_cover_sub">下载并嵌入歌曲封面</string>
+    <string name="ui_settings_per_list_folder">每个歌单建子文件夹</string>
+    <string name="ui_settings_per_list_folder_sub">按歌单或专辑名称自动归档</string>
+    <string name="ui_settings_skip_existing">跳过已存在文件</string>
+    <string name="ui_settings_skip_existing_sub">目标位置已有同名文件时直接跳过</string>
+    <string name="ui_settings_auto_resume">自动续传未完成任务</string>
+    <string name="ui_settings_auto_resume_sub">启动应用后自动继续上次的下载</string>
+    <string name="ui_settings_wifi_only">仅 WiFi 下载</string>
+    <string name="ui_settings_wifi_only_sub">移动网络下开始下载前会提示确认</string>
+
+    <string name="ui_settings_retries">失败重试次数</string>
+    <string name="ui_settings_retries_sub">单曲下载失败后的自动重试次数</string>
+    <string name="ui_settings_retries_value">当前：%1$d 次</string>
+    <string name="ui_settings_retries_pick">选择重试次数</string>
+    <string name="ui_settings_retries_option">%1$d 次</string>
+
+    <!-- 保活 -->
+    <string name="ui_settings_battery_whitelist">电池优化白名单</string>
+    <string name="ui_settings_battery_joined">已加入白名单，可稳定后台下载</string>
+    <string name="ui_settings_battery_not_joined">未加入，点击申请（推荐）</string>
+    <string name="ui_settings_battery_unavailable">当前系统不支持该设置</string>
+    <string name="ui_settings_battery_request_failed">无法打开电池优化设置，请到系统设置中手动添加</string>
+
+    <string name="ui_settings_notification_permission">通知权限</string>
+    <string name="ui_settings_notification_on">已开启，可显示下载进度通知</string>
+    <string name="ui_settings_notification_off">未授予，点击开启</string>
+    <string name="ui_settings_notification_denied">未授予通知权限，可到系统设置中手动开启</string>
+
+    <string name="ui_settings_keep_screen_on">下载时保持屏幕常亮</string>
+    <string name="ui_settings_keep_screen_on_sub">下载进行中时屏幕不熄灭（会增加耗电）</string>
+
+    <!-- 日志与调试 -->
+    <string name="ui_settings_log_level">日志级别</string>
+    <string name="ui_settings_log_level_sub">级别越高记录越详细，反馈问题时建议 DEBUG</string>
+    <string name="ui_settings_log_level_value">当前：%1$s</string>
+    <string name="ui_settings_log_level_pick">选择日志级别</string>
+
+    <string name="ui_settings_view_log">查看日志</string>
+    <string name="ui_settings_view_log_sub">查看引擎与应用的运行日志</string>
+    <string name="ui_settings_export_log">导出日志</string>
+    <string name="ui_settings_export_log_sub">生成日志文件并分享给开发者</string>
+    <string name="ui_settings_clear_log">清空日志</string>
+    <string name="ui_settings_clear_log_sub">删除本机已记录的日志</string>
+    <string name="ui_settings_clear_log_confirm_title">清空日志？</string>
+    <string name="ui_settings_clear_log_confirm_message">将清空 Python 引擎与应用日志，此操作不可撤销。</string>
+    <string name="ui_settings_clear_log_confirm">清空</string>
+    <string name="ui_settings_log_cleared">日志已清空</string>
+
+    <string name="ui_settings_force_http">强制使用 HTTP</string>
+    <string name="ui_settings_force_http_sub">部分网络环境下可提高兼容性（安全性较低）</string>
+    <string name="ui_settings_real_ip">X-Real-IP</string>
+    <string name="ui_settings_real_ip_sub">海外网络修复 460 错误，留空关闭</string>
+    <string name="ui_settings_real_ip_hint">例如 1.2.3.4</string>
+
+    <string name="ui_settings_network_test">网络诊断</string>
+    <string name="ui_settings_network_test_sub">检测网易云 API 与 CDN 连接延迟</string>
+    <string name="ui_settings_network_test_running">正在诊断，请稍候…</string>
+    <string name="ui_settings_network_test_title">网络诊断结果</string>
+    <string name="ui_settings_network_test_api_ok">API 延迟：%1$d ms</string>
+    <string name="ui_settings_network_test_api_fail">API 连接：失败</string>
+    <string name="ui_settings_network_test_cdn_ok">CDN 延迟：%1$d ms</string>
+    <string name="ui_settings_network_test_cdn_fail">CDN 连接：失败</string>
+    <string name="ui_settings_network_test_ip">出口 IP：%1$s</string>
+    <string name="ui_settings_network_test_ip_unknown">出口 IP：未知</string>
+    <string name="ui_settings_network_test_failed">诊断失败：%1$s</string>
+    <string name="ui_settings_network_test_detail">详情：%1$s</string>
+
+    <string name="ui_settings_versions">引擎版本</string>
+    <string name="ui_settings_versions_sub">Python 运行时与 pyncm 版本</string>
+    <string name="ui_settings_versions_value">Python %1$s · pyncm %2$s · requests %3$s</string>
+    <string name="ui_settings_versions_unknown">引擎尚未初始化</string>
+    <string name="ui_settings_versions_refresh">刷新版本信息</string>
+
+    <string name="ui_settings_reset">重置所有设置</string>
+    <string name="ui_settings_reset_sub">恢复默认值（保留登录状态）</string>
+    <string name="ui_settings_reset_confirm_title">重置所有设置？</string>
+    <string name="ui_settings_reset_confirm_message">除登录 Cookie 外的所有设置都会恢复默认值。</string>
+    <string name="ui_settings_reset_confirm">重置</string>
+    <string name="ui_settings_reset_done">已恢复默认设置</string>
+
+    <!-- 关于与帮助 -->
+    <string name="ui_settings_help">使用说明</string>
+    <string name="ui_settings_help_sub">新手引导与常见问题</string>
+    <string name="ui_settings_app_version">版本号</string>
+    <string name="ui_settings_app_version_sub">当前安装的应用版本</string>
+    <string name="ui_settings_app_version_value">%1$s</string>
+    <string name="ui_settings_opensource">开源与致谢</string>
+    <string name="ui_settings_opensource_sub">依赖的开源项目与许可说明</string>
+    <string name="ui_settings_opensource_title">开源与致谢</string>
+    <string name="ui_settings_opensource_message">本应用基于以下开源项目：\n· pyncm：Python 网易云音乐 API 实现\n· Chaquopy：Android 内嵌 Python 运行时\n· AndroidX 与 Material Components for Android\n\n感谢上述项目的作者与贡献者。</string>
+    <string name="ui_settings_privacy">隐私说明</string>
+    <string name="ui_settings_privacy_sub">Cookie 仅保存在本机，不会上传</string>
+    <string name="ui_settings_privacy_title">隐私说明</string>
+    <string name="ui_settings_privacy_message">登录 Cookie 仅保存在本机应用私有存储中，用于访问网易云音乐接口，不会上传到任何第三方服务器。\n\n下载文件保存在你选择的目录中；应用不收集任何个人信息，也不含统计或广告 SDK。</string>
+
+    <!-- ==================== 网页登录 ==================== -->
+    <string name="ui_login_title">登录网易云音乐</string>
+    <string name="ui_login_hint">请在下方网页中完成登录（推荐扫码或手机号登录）。登录成功后会自动获取 Cookie 并返回。</string>
+    <string name="ui_login_waiting">等待登录完成，登录成功后会自动获取 Cookie…</string>
+    <string name="ui_login_loading">正在加载登录页面…</string>
+    <string name="ui_login_detected">已获取登录信息</string>
+    <string name="ui_login_manual">手动输入 Cookie</string>
+    <string name="ui_login_manual_title">手动输入 Cookie</string>
+    <string name="ui_login_manual_message">粘贴浏览器中的 Cookie，形如 MUSIC_U=xxxx; __csrf=yyyy；也可以只粘贴 MUSIC_U 的值。</string>
+    <string name="ui_login_cookie_hint">MUSIC_U=... 或完整 Cookie</string>
+    <string name="ui_login_cookie_empty">Cookie 不能为空</string>
+    <string name="ui_login_refresh">刷新页面</string>
+    <string name="ui_login_failed">未获取到登录 Cookie，请重新登录或手动输入</string>
+    <string name="ui_login_cancelled">已取消登录</string>
+    <string name="ui_login_page_error">网页加载失败，请检查网络后重试</string>
+    <string name="ui_login_slow_hint">还没有检测到登录状态。若已登录成功仍未返回，可点击“手动输入 Cookie”或刷新页面重试。</string>
+
+    <!-- ==================== 日志页 ==================== -->
+    <string name="ui_log_title">运行日志</string>
+    <string name="ui_log_refresh">刷新</string>
+    <string name="ui_log_share">分享</string>
+    <string name="ui_log_save">导出</string>
+    <string name="ui_log_clear">清空</string>
+    <string name="ui_log_empty">暂无日志\n登录或开始下载后，这里会显示引擎与应用运行日志</string>
+    <string name="ui_log_share_chooser">分享日志</string>
+    <string name="ui_log_share_subject">NCM 下载器运行日志</string>
+    <string name="ui_log_share_text">日志文件由 NCM 下载器生成，包含运行过程中的诊断信息。</string>
+    <string name="ui_log_save_name">ncmd-log-%1$s.txt</string>
+    <string name="ui_log_saved">日志已保存</string>
+    <string name="ui_log_save_failed">日志保存失败：%1$s</string>
+    <string name="ui_log_create_file_failed">无法创建日志文件，请重试</string>
+    <string name="ui_log_share_failed">无法分享日志：%1$s</string>
+    <string name="ui_log_cleared">日志已清空</string>
+    <string name="ui_log_clear_title">清空日志？</string>
+    <string name="ui_log_clear_message">将清空 Python 引擎与应用日志，此操作不可撤销。</string>
+    <string name="ui_log_clear_confirm">清空</string>
+    <string name="ui_log_collecting">正在收集日志…</string>
+    <string name="ui_log_export_header_engine">===== Python 引擎日志 =====</string>
+    <string name="ui_log_export_header_app">===== 应用日志 =====</string>
+    <string name="ui_log_export_none">（无日志）</string>
+
+    <!-- ==================== 帮助页 ==================== -->
+    <string name="ui_help_title">使用说明</string>
+    <string name="ui_help_open_settings">打开设置</string>
+    <string name="ui_help_view_log">查看日志</string>
+    <string name="ui_help_newbie_title">新手 3 步</string>
+    <string name="ui_help_newbie_content">1. 登录账号：点击“网页登录”，在弹出的网页中扫码或手机号登录，登录成功后 Cookie 会自动获取。\n\n2. 复制链接：在网易云音乐 App 中分享歌曲 / 歌单 / 专辑 / 歌手，复制分享文本或链接。\n\n3. 粘贴并下载：回到首页粘贴链接，点击“开始下载”；确认歌单名称、音质与保存位置后开始。\n\n建议首次使用时到“设置 → 保活”完成电池优化白名单与通知权限设置，避免下载被系统中断。</string>
+    <string name="ui_help_faq_title">常见问题</string>
+    <string name="ui_help_q_login">登录后仍显示未登录？</string>
+    <string name="ui_help_a_login">Cookie 可能已过期或登录未完成。请到“设置 → 账号 → 重新登录”重新走一次网页登录；若仍失败，可手动粘贴浏览器中的 Cookie。注意：匿名会话只能下载免费歌曲。</string>
+    <string name="ui_help_q_download">下载失败或速度很慢？</string>
+    <string name="ui_help_a_download">先检查网络与登录状态；可在“设置 → 日志与调试 → 网络诊断”查看 API 与 CDN 延迟。若提示 460，可填写 X-Real-IP 或开启强制 HTTP。并发过高也可能导致失败，建议把“同时下载数”调低后重试。</string>
+    <string name="ui_help_q_lossless">无损 / Hi-Res / 母带不可用？</string>
+    <string name="ui_help_a_lossless">无损及以上音质需要网易云 VIP 权限，非 VIP 账号会自动降级到可用的最高音质。部分歌曲本身没有高音质资源，属于正常情况。</string>
+    <string name="ui_help_q_location">下载位置与 SD 卡？</string>
+    <string name="ui_help_a_location">到“设置 → 下载 → 保存位置”选择系统文件选择器中的目录即可写入 SD 卡。应用私有目录无需授权，但卸载应用时会一并删除；重要文件建议选择外部目录。</string>
+    <string name="ui_help_q_resume">断点续传与保活？</string>
+    <string name="ui_help_a_resume">下载中断后会保留 .part 文件，重新开始同一任务可自动续传。请把应用加入电池优化白名单并授予通知权限；下载期间应用会显示前台通知，避免被系统清理。</string>
+    <string name="ui_help_q_log">如何反馈问题？</string>
+    <string name="ui_help_a_log">到“日志与调试”把日志级别设为 DEBUG，复现问题后打开日志页，使用“导出”或“分享”把日志文件发给开发者，可以帮助快速定位问题。</string>
+    <string name="ui_help_disclaimer_title">免责声明</string>
+    <string name="ui_help_disclaimer_content">本应用仅供个人学习与技术研究使用，所有音乐版权归网易云音乐及相应版权方所有。请勿用于商业用途，下载的音乐请在授权范围内使用，并支持正版。因使用本应用产生的任何后果由使用者自行承担。</string>
+
+</resources>

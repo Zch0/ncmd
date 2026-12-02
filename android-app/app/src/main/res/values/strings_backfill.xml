@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bf_title">补充缺失歌词</string>
+    <string name="bf_entry_title">补充缺失歌词</string>
+    <string name="bf_entry_sub">扫描已下载目录，为旧版本丢失的歌曲补回 .lrc 歌词（读取标签/搜索反推）</string>
+    <string name="bf_intro_title">为什么需要这个功能？</string>
+    <string name="bf_intro_body">v1.0.0 在“选择文件夹”模式下存在 bug：歌词在复制到目标目录前被删除，已下载的音频本身完好，并且带有歌曲信息（comment 标签中包含网易云歌曲 ID）。\n\n本工具会递归扫描目录，对缺少 .lrc 的歌曲：\n① 优先读取音频标签中的网易云歌曲 ID，精确取回歌词；\n② 标签中没有 ID 时，用标题/歌手/专辑/时长搜索匹配（高置信度才写入）；\n③ 也可把旧版遗留的 “xxx.lrc.txt” 直接转换为 “xxx.lrc”。\n\n只新增/修正歌词文件，不会删除或修改你的音频。请保持应用在前台耐心等待完成。</string>
+    <string name="bf_target_title">扫描目录</string>
+    <string name="bf_target_default">当前下载位置</string>
+    <string name="bf_target_change">更改目录</string>
+    <string name="bf_target_reset">使用当前下载位置</string>
+    <string name="bf_target_app_dir">应用私有目录（Music）</string>
+    <string name="bf_options_title">处理选项</string>
+    <string name="bf_opt_recursive">递归扫描子文件夹</string>
+    <string name="bf_opt_search">标签无 ID 时用搜索匹配</string>
+    <string name="bf_opt_convert">转换旧版 .lrc.txt 为 .lrc</string>
+    <string name="bf_opt_overwrite">覆盖已存在的 .lrc</string>
+    <string name="bf_hint_keep_open">扫描期间请保持应用运行（已启用前台服务保活）；可随时停止。</string>
+    <string name="bf_start">开始扫描并补充</string>
+    <string name="bf_stop">停止</string>
+    <string name="bf_scanning">正在扫描目录…</string>
+    <string name="bf_no_files">没有需要处理的内容：目录中所有歌曲都已有歌词，或没有音频文件。</string>
+    <string name="bf_progress_counts">已处理 %1$d / %2$d 首 · 精确恢复 %3$d · 搜索匹配 %4$d · 转换 %5$d · 跳过 %6$d · 未匹配 %7$d · 失败 %8$d</string>
+    <string name="bf_current_file">当前：%1$s</string>
+    <string name="bf_list_title">文件列表</string>
+    <string name="bf_list_capped">列表仅显示前 300 条，完整结果请导出报告。</string>
+    <string name="bf_summary_title">处理结果</string>
+    <string name="bf_share_report">分享报告</string>
+    <string name="bf_open_logs">查看日志</string>
+    <string name="bf_report_chooser">分享补充歌词报告</string>
+    <string name="bf_report_failed">分享报告失败：%1$s</string>
+    <string name="bf_already_running">已有补充任务正在进行中</string>
+    <string name="bf_cancelled">已停止</string>
+    <string name="bf_report_file_name">ncmd-backfill-report.txt</string>
+    <string name="bf_running_hint">正在补充歌词，进度如下…</string>
+</resources>

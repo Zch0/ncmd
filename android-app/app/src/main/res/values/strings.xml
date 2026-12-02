@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NCM 下载器</string>
+    <string name="app_slogan">基于 pyncm 的网易云音乐下载器</string>
+
+    <!-- 通用 -->
+    <string name="ok">确定</string>
+    <string name="cancel">取消</string>
+    <string name="confirm">确认</string>
+    <string name="close">关闭</string>
+    <string name="save">保存</string>
+    <string name="retry">重试</string>
+    <string name="continue_download">继续下载</string>
+    <string name="start_download">开始下载</string>
+    <string name="copy">复制</string>
+    <string name="loading">加载中…</string>
+    <string name="unknown">未知</string>
+
+    <!-- 主界面 -->
+    <string name="home_account_title">账号</string>
+    <string name="home_login">登录网易云账号</string>
+    <string name="home_relogin">重新登录</string>
+    <string name="home_logout">退出登录</string>
+    <string name="home_not_login">未登录</string>
+    <string name="home_anonymous">未登录（匿名会话：仅可下载免费歌曲）</string>
+    <string name="home_vip_none">非VIP</string>
+    <string name="home_login_hint">使用网易云网页登录，登录后自动获取 Cookie，无需手动输入</string>
+    <string name="home_input_title">下载链接</string>
+    <string name="home_input_hint">粘贴歌曲 / 歌单 / 专辑 / 歌手 / 用户链接</string>
+    <string name="home_input_helper">支持网易云 App 分享文本、网页链接或纯数字 ID</string>
+    <string name="home_paste">粘贴</string>
+    <string name="home_quality">音质：%1$s</string>
+    <string name="home_target">保存到：%1$s</string>
+    <string name="home_change_target">更改</string>
+    <string name="home_progress_title">下载进度</string>
+    <string name="home_expand">展开</string>
+    <string name="home_collapse">收起</string>
+    <string name="home_pause">暂停</string>
+    <string name="home_resume">继续</string>
+    <string name="home_cancel_task">取消任务</string>
+    <string name="home_guide_title">新手指引</string>
+    <string name="home_guide_content">1. 点击上方按钮登录网易云账号（网页登录后自动获取 Cookie）\n2. 复制网易云音乐中的歌曲/歌单分享链接\n3. 粘贴到输入框，点击"开始下载"\n4. 确认歌单名称与音质后开始，可在设置中选择保存文件夹（支持 SD 卡）</string>
+    <string name="home_help_more">查看完整使用说明</string>
+    <string name="home_first_run_title">欢迎使用 NCM 下载器</string>
+    <string name="home_first_run_message">只需 3 步即可开始：\n① 登录账号（Cookie 自动获取）\n② 粘贴歌曲/歌单链接\n③ 确认后开始下载\n\n建议先到"设置 → 保活"完成保活优化，避免下载被系统中断。</string>
+    <string name="home_first_run_go">开始使用</string>
+
+    <!-- 确认对话框 -->
+    <string name="confirm_title">确认下载</string>
+    <string name="confirm_kind">类型</string>
+    <string name="confirm_count">数量</string>
+    <string name="confirm_quality">音质</string>
+    <string name="confirm_target">保存位置</string>
+    <string name="confirm_count_value">%1$d 首</string>
+    <string name="confirm_preview">前 %1$d 首：</string>
+    <string name="confirm_more">…等共 %1$d 首</string>
+
+    <!-- 登录 -->
+    <string name="login_title">登录网易云音乐</string>
+    <string name="login_web_hint">请在下方网页中登录（推荐扫码或手机号登录）</string>
+    <string name="login_waiting_cookie">等待登录完成，登录成功后会自动获取 Cookie…</string>
+    <string name="login_manual">手动输入 Cookie</string>
+    <string name="login_manual_title">手动输入 Cookie</string>
+    <string name="login_manual_message">粘贴浏览器中的 Cookie，形如：MUSIC_U=xxxx; __csrf=yyyy\n也可以只粘贴 MUSIC_U 的值。</string>
+    <string name="login_cookie_hint">MUSIC_U=...</string>
+    <string name="login_success">登录成功</string>
+    <string name="login_failed">登录失败</string>
+    <string name="login_get_cookie_failed">未获取到登录 Cookie，请确认已登录成功</string>
+    <string name="login_refresh">刷新页面</string>
+    <string name="login_back">返回</string>
+
+    <!-- 日志 -->
+    <string name="log_title">运行日志</string>
+    <string name="log_export">导出</string>
+    <string name="log_share">分享</string>
+    <string name="log_clear">清空</string>
+    <string name="log_refresh">刷新</string>
+    <string name="log_empty">暂无日志</string>
+    <string name="log_export_title">保存日志文件</string>
+    <string name="log_export_chooser">选择保存位置</string>
+    <string name="log_cleared">日志已清空</string>
+    <string name="log_exported">日志已保存</string>
+    <string name="log_export_failed">日志保存失败：%1$s</string>
+
+    <!-- 帮助 -->
+    <string name="help_title">使用说明</string>
+    <string name="help_content">（完整帮助内容由 HelpActivity 展示）</string>
+
+    <!-- 通知 -->
+    <string name="notif_channel_download">下载任务</string>
+    <string name="notif_starting">正在准备下载…</string>
+
+    <!-- 设置（设置界面由 settings 模块使用，放这里便于统一引用） -->
+    <string name="settings_title">设置</string>
+    <string name="settings_search_hint">搜索设置项…</string>
+    <string name="settings_category_account">账号</string>
+    <string name="settings_category_download">下载</string>
+    <string name="settings_category_keepalive">保活</string>
+    <string name="settings_category_log_debug">日志与调试</string>
+    <string name="settings_category_about">关于与帮助</string>
+</resources>

@@ -1,0 +1,6 @@
+# 运行 scripts/test_engine.py / scripts/test_backfill.py 所需的桌面端依赖
+# （与 App 内 Chaquopy 打包的 pip 包一致）
+requests
+mutagen
+tqdm
+coloredlogs

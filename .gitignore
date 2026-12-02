@@ -1,0 +1,35 @@
+# 构建产物
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+android-app/app/src/main/python/pyncm/
+android-app/app/src/main/python/__pycache__/
+android-app/app/src/main/python/**/__pycache__/
+
+# 便携工具链与下载缓存（体积大，不入库）
+toolchain/
+downloads/
+.tmp/
+venv/
+*.apk
+*.keystore
+*.jks
+
+# 编辑器
+.idea/
+*.iml
+.vscode/
+
+# pyncm 工作区内的本地环境（仅提交源码；不收录其 .git / .venv / egg-info）
+pyncm/.git/
+pyncm/.venv/
+pyncm/pyncm.egg-info/
+pyncm/__pycache__/
+
+# 通用 Python 缓存
+__pycache__/
+*.pyc
+
+# Kotlin 编译本地缓存
+.kotlin/
