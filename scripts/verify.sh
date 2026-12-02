@@ -34,7 +34,7 @@ ok "包名/版本/minSdk/targetSdk/启动 Activity/arm64 ABI"
 
 echo "--- 2. 签名 ---"
 "$APKSIGNER" verify "$APK" >/dev/null 2>&1 || fail "APK 签名校验失败"
-ok "APK 签名有效（debug）"
+ok "APK 签名有效（仓库内测试签名）"
 
 echo "--- 3. 安全/保活权限 ---"
 "$AAPT" dump permissions "$APK" 2>/dev/null | grep -q "FOREGROUND_SERVICE_DATA_SYNC" || fail "缺少前台服务权限"

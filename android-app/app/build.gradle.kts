@@ -23,11 +23,33 @@ android {
         }
     }
 
+    // 签名：默认使用仓库内自带的测试签名（保证 GitHub Releases 各版本签名一致，可覆盖安装）。
+    // 正式签名可通过环境变量覆盖（CI 用 secrets 注入）：
+    //   NCMD_KEYSTORE_FILE / NCMD_KEYSTORE_PASSWORD / NCMD_KEY_ALIAS / NCMD_KEY_PASSWORD
+    signingConfigs {
+        create("ncmd") {
+            val externalKeystore = System.getenv("NCMD_KEYSTORE_FILE")
+            if (!externalKeystore.isNullOrBlank()) {
+                storeFile = file(externalKeystore)
+                storePassword = System.getenv("NCMD_KEYSTORE_PASSWORD").orEmpty()
+                keyAlias = System.getenv("NCMD_KEY_ALIAS").orEmpty()
+                keyPassword = System.getenv("NCMD_KEY_PASSWORD").orEmpty()
+            } else {
+                storeFile = file("signing/ncmd-test.jks")
+                storePassword = "ncmdtest123"
+                keyAlias = "ncmd"
+                keyPassword = "ncmdtest123"
+            }
+        }
+    }
+    val ncmdSigning = signingConfigs.getByName("ncmd")
+
     buildTypes {
         debug {
             applicationIdSuffix = ""
             isMinifyEnabled = false
             isDebuggable = true
+            signingConfig = ncmdSigning
         }
         release {
             isMinifyEnabled = false
@@ -36,6 +58,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = ncmdSigning
         }
     }
 

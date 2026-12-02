@@ -15,6 +15,9 @@ venv/
 *.apk
 *.keystore
 *.jks
+dist/
+# 例外：GitHub Releases 使用的测试签名（随仓库分发，保证各版本签名一致）
+!android-app/app/signing/ncmd-test.jks
 
 # 编辑器
 .idea/

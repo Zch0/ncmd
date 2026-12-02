@@ -3,6 +3,9 @@ name: Build & Release APK
 # 触发方式：
 #   1) 推送版本标签（如 v1.0.0）→ 自动构建并发布 GitHub Release；
 #   2) 手动触发（Actions → Build & Release APK → Run workflow）→ 构建并可选发布。
+# 发布内容：同一 Release 同时提供 debug 与 release 两个 APK（同一签名密钥，可互相覆盖安装）。
+# 签名：默认使用仓库内 android-app/app/signing/ncmd-test.jks；配置以下 secrets 可改用正式签名：
+#   NCMD_KEYSTORE_BASE64 / NCMD_KEYSTORE_PASSWORD / NCMD_KEY_ALIAS / NCMD_KEY_PASSWORD
 # 版本号取自 android-app/app/build.gradle.kts 的 versionName；
 # 打标签时要求标签与 versionName 一致（先改版本号并提交，再打标签）。
 
@@ -110,47 +113,96 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: 构建 debug APK（含 Chaquopy 内嵌 Python）
+      - name: 准备签名密钥（可选）
+        shell: bash
+        env:
+          NCMD_KEYSTORE_BASE64: ${{ secrets.NCMD_KEYSTORE_BASE64 }}
+          NCMD_KEYSTORE_PASSWORD: ${{ secrets.NCMD_KEYSTORE_PASSWORD }}
+          NCMD_KEY_ALIAS: ${{ secrets.NCMD_KEY_ALIAS }}
+          NCMD_KEY_PASSWORD: ${{ secrets.NCMD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NCMD_KEYSTORE_BASE64:-}" ]; then
+            echo "未配置 NCMD_KEYSTORE_BASE64 secrets，使用仓库内测试签名：android-app/app/signing/ncmd-test.jks"
+            exit 0
+          fi
+          KEYSTORE="$RUNNER_TEMP/ncmd-release.jks"
+          printf '%s' "$NCMD_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+          {
+            echo "NCMD_KEYSTORE_FILE=$KEYSTORE"
+            echo "NCMD_KEYSTORE_PASSWORD=$NCMD_KEYSTORE_PASSWORD"
+            echo "NCMD_KEY_ALIAS=$NCMD_KEY_ALIAS"
+            echo "NCMD_KEY_PASSWORD=$NCMD_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+          echo "已使用 secrets 中的正式签名密钥"
+
+      - name: 构建 debug + release APK（含 Chaquopy 内嵌 Python）
         shell: bash
         run: |
           set -euo pipefail
           bash scripts/build.sh assembleDebug
+          bash scripts/build.sh assembleRelease
 
       - name: 整理发布文件并做静态校验
         shell: bash
         run: |
           set -euo pipefail
-          APK="android-app/app/build/outputs/apk/debug/app-debug.apk"
-          OUT="dist/${APK_BASENAME}-${VERSION}-debug.apk"
           AAPT="${ANDROID_HOME}/build-tools/35.0.0/aapt"
+          APKSIGNER="${ANDROID_HOME}/build-tools/35.0.0/apksigner"
+          declare -A SRC=(
+            [debug]="android-app/app/build/outputs/apk/debug/app-debug.apk"
+            [release]="android-app/app/build/outputs/apk/release/app-release.apk"
+          )
           mkdir -p dist
-          cp "$APK" "$OUT"
-          echo "--- APK 元信息 ---"
-          "$AAPT" dump badging "$OUT" | sed -n '1p'
-          "$AAPT" dump badging "$OUT" | grep -q "package: name='com.ncmd.downloader'" || { echo "::error::包名不符"; exit 1; }
-          "$AAPT" dump badging "$OUT" | grep -q "versionName='${VERSION}'" || { echo "::error::版本名为 ${VERSION}，与构建配置不符"; exit 1; }
-          "$AAPT" dump badging "$OUT" | grep -q "sdkVersion:'26'" || { echo "::error::minSdk 不是 26"; exit 1; }
-          unzip -l "$OUT" | grep -q 'assets/chaquopy/.*\.imy' || { echo "::error::APK 缺少内嵌 Python 资产"; exit 1; }
-          ( cd dist && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256" )
-          SIZE="$(stat -c '%s' "$OUT")"
-          SHA="$(cut -d' ' -f1 "dist/$(basename "$OUT").sha256")"
+          for variant in debug release; do
+            out="dist/${APK_BASENAME}-${VERSION}-${variant}.apk"
+            cp "${SRC[$variant]}" "$out"
+            echo "--- ${variant} APK 元信息 ---"
+            "$AAPT" dump badging "$out" | sed -n '1p'
+            "$AAPT" dump badging "$out" | grep -q "package: name='com.ncmd.downloader'" || { echo "::error::${variant} 包名不符"; exit 1; }
+            "$AAPT" dump badging "$out" | grep -q "versionName='${VERSION}'" || { echo "::error::${variant} versionName 与构建配置不符"; exit 1; }
+            "$AAPT" dump badging "$out" | grep -q "sdkVersion:'26'" || { echo "::error::${variant} minSdk 不是 26"; exit 1; }
+            unzip -l "$out" | grep -q 'assets/chaquopy/.*\.imy' || { echo "::error::${variant} 缺少内嵌 Python 资产"; exit 1; }
+            if [ "$variant" = "release" ]; then
+              "$AAPT" dump badging "$out" | grep -q 'application-debuggable' && { echo "::error::release APK 不应是 debuggable"; exit 1; }
+            else
+              "$AAPT" dump badging "$out" | grep -q 'application-debuggable' || { echo "::error::debug APK 应为 debuggable"; exit 1; }
+            fi
+            "$APKSIGNER" verify --verbose "$out" >/dev/null || { echo "::error::${variant} 签名校验失败"; exit 1; }
+            ( cd dist && sha256sum "$(basename "$out")" > "$(basename "$out").sha256" )
+          done
+          CERT_DEBUG="$("$APKSIGNER" verify --print-certs "dist/${APK_BASENAME}-${VERSION}-debug.apk" | grep -m1 'certificate SHA-256 digest' | awk -F': ' '{print $2}')"
+          CERT_RELEASE="$("$APKSIGNER" verify --print-certs "dist/${APK_BASENAME}-${VERSION}-release.apk" | grep -m1 'certificate SHA-256 digest' | awk -F': ' '{print $2}')"
+          echo "debug   签名证书: ${CERT_DEBUG}"
+          echo "release 签名证书: ${CERT_RELEASE}"
+          [ -n "$CERT_DEBUG" ] && [ "$CERT_DEBUG" = "$CERT_RELEASE" ] || { echo "::error::debug 与 release APK 签名不一致，无法互相覆盖安装"; exit 1; }
           {
             echo "## NCM 下载器 v${VERSION}"
             echo
-            echo "- APK：\`$(basename "$OUT")\`（${SIZE} 字节，debug 签名，可直接安装）"
-            echo "- SHA-256：\`${SHA}\`"
+            echo "| 文件 | 大小 | SHA-256 |"
+            echo "|---|---|---|"
+            for variant in release debug; do
+              file="dist/${APK_BASENAME}-${VERSION}-${variant}.apk"
+              sha="$(cut -d' ' -f1 "dist/$(basename "$file").sha256")"
+              size="$(stat -c '%s' "$file")"
+              echo "| \`$(basename "$file")\` | ${size} 字节 | \`${sha}\` |"
+            done
+            echo
+            echo "- **release**：release 构建（非 debuggable），推荐日常安装使用。"
+            echo "- **debug**：debug 构建（可调试），适合排查问题。"
+            echo "- 两个 APK 使用同一签名密钥，可直接覆盖安装/互相升级。"
             echo "- 构建提交：\`${GITHUB_SHA}\`"
             echo "- 构建运行：${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             echo
             echo "### 安装"
             echo
             echo '```bash'
-            echo "adb install -r $(basename "$OUT")"
+            echo "adb install -r ${APK_BASENAME}-${VERSION}-release.apk"
             echo '```'
             echo
             echo "支持 Android 8.0+（minSdk 26），arm64-v8a / x86_64。"
             echo
-            echo "> 这是自动构建的 debug 签名 APK，仅用于测试与个人使用；请支持正版音乐。"
+            echo "> 默认使用仓库内测试签名（android-app/app/signing/ncmd-test.jks），仅用于测试与个人使用；请支持正版音乐。"
           } > dist/RELEASE_BODY.md
 
       - name: 上传构建产物（artifact）
@@ -168,6 +220,8 @@ jobs:
           name: NCM 下载器 v${{ steps.version.outputs.version }}
           body_path: dist/RELEASE_BODY.md
           files: |
+            dist/${{ env.APK_BASENAME }}-${{ steps.version.outputs.version }}-release.apk
+            dist/${{ env.APK_BASENAME }}-${{ steps.version.outputs.version }}-release.apk.sha256
             dist/${{ env.APK_BASENAME }}-${{ steps.version.outputs.version }}-debug.apk
             dist/${{ env.APK_BASENAME }}-${{ steps.version.outputs.version }}-debug.apk.sha256
           fail_on_unmatched_files: true

@@ -13,12 +13,14 @@
 
 ## 下载安装
 
-- 直接下载：到 [Releases](https://github.com/Zch0/ncmd/releases) 下载最新的
-  `NCMDownloader-<版本>-debug.apk`，安装即可（Android 8.0+，arm64-v8a / x86_64）。
+- 直接下载：到 [Releases](https://github.com/Zch0/ncmd/releases) 下载最新版本
+  （Android 8.0+，arm64-v8a / x86_64）：
+  - `NCMDownloader-<版本>-release.apk`：release 构建（非 debuggable），**推荐日常使用**；
+  - `NCMDownloader-<版本>-debug.apk`：debug 构建（可调试），适合排查问题。
+- 两个变体使用同一签名密钥，可互相覆盖安装；Release 还附带各自的 `.sha256`。
 - 或从源码自行构建（见下文「构建」）。
 
-> Release 中的 APK 由 GitHub Actions 在推送 `v*` 标签时自动构建并发布（debug 签名，
-> sha256 见 Release 附带的 `.sha256` 文件），
+> Release 中的 APK 由 GitHub Actions 在推送 `v*` 标签时自动构建并发布（默认使用仓库内测试签名，
 > 仅供测试与个人使用；详见「自动构建与发布」）。
 
 ## 功能
@@ -125,9 +127,9 @@ adb install -r android-app/app/build/outputs/apk/debug/app-debug.apk
 - 触发方式：
   - 推送版本标签（如 `v1.0.1`）→ 自动构建并发布 Release；
   - Actions 页面手动 `Run workflow`（可选是否发布 Release，关闭时只上传 artifact）。
-- 流程：JDK 17 + Python 3.14 + Android SDK 35 → `bash scripts/build.sh assembleDebug` →
-  校验 APK（包名 / 版本 / minSdk / 内嵌 Python 资产）→ 上传 artifact → 创建 Release
-  （附 APK 与 `.sha256`）。
+- 流程：JDK 17 + Python 3.14 + Android SDK 35 → `assembleDebug` + `assembleRelease` →
+  对两个 APK 分别校验（包名 / 版本 / minSdk / 内嵌 Python 资产 / 签名，且两变体签名必须一致）→
+  上传 artifact → 创建 Release（附 debug、release 两个 APK 与各自的 `.sha256`）。
 - 发布新版本：修改 `android-app/app/build.gradle.kts` 中的 `versionCode`/`versionName` 并提交，
   再打与 `versionName` 一致的标签：
 
@@ -137,8 +139,10 @@ adb install -r android-app/app/build/outputs/apk/debug/app-debug.apk
   ```
 
   标签与 `versionName` 不一致时工作流会直接失败（避免发布错版本）。
-- Release 中的 APK 为 debug 签名，可直接安装；如需正式签名，在 `app/build.gradle.kts` 增加
-  `signingConfigs` 并在工作流中通过 secrets 注入 keystore 即可。
+- 签名：默认使用仓库内测试签名 `android-app/app/signing/ncmd-test.jks`（保证各版本签名一致、
+  可覆盖安装，仅用于测试/个人使用）。如需正式签名，在仓库 Secrets 配置
+  `NCMD_KEYSTORE_BASE64`、`NCMD_KEYSTORE_PASSWORD`、`NCMD_KEY_ALIAS`、`NCMD_KEY_PASSWORD`，
+  工作流会自动解码并传给 Gradle（本机也可用同名环境变量覆盖）。
 
 ## 首次使用
 
@@ -150,8 +154,9 @@ adb install -r android-app/app/build/outputs/apk/debug/app-debug.apk
 
 ## 交付物
 
-- 可安装 APK：从 [Releases](https://github.com/Zch0/ncmd/releases) 下载（由 Actions 自动构建）；
-  本地构建产物在 `android-app/app/build/outputs/apk/debug/app-debug.apk`（按 `.gitignore` 不入库）
+- 可安装 APK：从 [Releases](https://github.com/Zch0/ncmd/releases) 下载（release + debug 两个变体，
+  由 Actions 自动构建）；本地构建产物在 `android-app/app/build/outputs/apk/{debug,release}/`
+  （按 `.gitignore` 不入库）
 - 源码：`android-app/`（Kotlin UI + Python 引擎）、`pyncm/`（内置 pyncm 源码）、
   `scripts/`、`docs/`
 - 验证脚本：`scripts/verify.sh`（APK 元信息/签名/内嵌 Python 资产/真实下载冒烟测试）
@@ -200,6 +205,7 @@ python3 scripts/test_backfill.py
     前台服务保活与断点续传、补充缺失歌词工具。
   - 发布前修复：SAF 模式下 `.lrc` 未随音频复制（新增 `sidecars` 机制）；SAF 创建歌词文件
     被系统追加 `.txt`（`.lrc` 改用 `application/octet-stream`）；自动续传重复触发。
+  - 发布：Release 页面同时提供 debug 与 release 两个 APK（同一测试签名，可覆盖安装）。
 
 ## 已知限制
 

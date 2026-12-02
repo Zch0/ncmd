@@ -45,15 +45,18 @@ PASS  09 进程级恢复（子进程强杀）
 
 ```bash
 bash scripts/build.sh assembleDebug
+bash scripts/build.sh assembleRelease
 ```
 
-- 结果：**BUILD SUCCESSFUL**（首次全量构建较慢；增量构建约 3–5 分钟）。
-- 产物（v1.0.0，2026-12-02 构建）：
-  `android-app/app/build/outputs/apk/debug/app-debug.apk`（46,568,068 B，
-  sha256 `183a8bffc5170ebf7640350dd169b7d3179300464162e9ae9b9933963687f016`）。
-- 发布副本：`dist/NCMDownloader-1.0.0-debug.apk`（同一文件；versionCode 1）。
-- GitHub Release 中的 APK 由 `.github/workflows/release.yml` 在 GitHub Actions 上自动构建
-  （debug 签名），与本机构建产物字节可能略有差异；其 sha256 以 Release 页面的 `.sha256` 附件为准。
+- 结果：**BUILD SUCCESSFUL**（首次全量构建较慢；增量构建约 3–5 分钟；release 变体首次构建约 15 分钟）。
+- 产物（v1.0.0，2026-12-02 构建；两个变体使用同一测试签名，可互相覆盖安装）：
+  - debug：`android-app/app/build/outputs/apk/debug/app-debug.apk`（46,568,068 B，
+    sha256 `2f9d3e1703c01ca782da54b0217200e16541c35fd8a7d89d36919e2e7e67155b`，可调试）。
+  - release：`android-app/app/build/outputs/apk/release/app-release.apk`（45,395,297 B，
+    sha256 `2931f9666866b649af6139b1c02242000348de20eafbf94f8911941f92948b79`，非 debuggable）。
+- 发布副本：`dist/NCMDownloader-1.0.0-{debug,release}.apk`（同一文件；versionCode 1）。
+- GitHub Release 中的两个 APK 由 `.github/workflows/release.yml` 在 GitHub Actions 上自动构建
+  （同一测试签名），与本机构建产物字节可能略有差异；其 sha256 以 Release 页面的 `.sha256` 附件为准。
 - 构建过程实际执行了 Chaquopy：下载 Python 3.14 arm64/x86_64 运行时、pip 安装
   `requests/mutagen/tqdm/coloredlogs`、编译 `ncm_engine.py` + vendored `pyncm` 为 `.pyc`、
   打包 `assets/chaquopy/*`、D8 打包并签名。
@@ -68,7 +71,7 @@ bash scripts/build.sh assembleDebug
 | minSdk / targetSdk | 26 / 35（compileSdk 35） |
 | 启动 Activity | `com.ncmd.downloader.ui.MainActivity` |
 | ABI | `arm64-v8a` + `x86_64`（含 libpython3.14.so） |
-| 签名 | APK Signature Scheme v2 校验通过（debug 签名） |
+| 签名 | APK Signature Scheme v2 校验通过（仓库内测试签名 `ncmd-test.jks`，debug/release 一致） |
 | 权限 | INTERNET / ACCESS_NETWORK_STATE / WAKE_LOCK / FOREGROUND_SERVICE /
   FOREGROUND_SERVICE_DATA_SYNC / POST_NOTIFICATIONS / REQUEST_IGNORE_BATTERY_OPTIMIZATIONS |
 | Manifest 组件 | MainActivity、SettingsActivity、LogActivity、LoginWebActivity、HelpActivity、
