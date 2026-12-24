@@ -1,5 +1,26 @@
 # 测试与验证报告
 
+## v1.1.0 验证记录（2026-12-24）
+
+环境：Linux x64 容器（无真实 Android 设备/模拟器，按任务要求不做 Emulator 实机测试），
+JDK 17 / Android SDK 35 / Gradle 8.13 / Python 3.14.4（桌面测试使用 `venv/bin/python`）。
+
+- **Python 引擎**：`venv/bin/python scripts/test_engine.py` → **PASS=11 FAIL=0 SKIP=0**（总计约 21s）。
+  - 新增 `10 搜索 + 单曲试听地址`：搜索关键词分页/字段校验、空关键词与无效 ID 错误、真实试听 URL；
+  - 新增 `11 统一下载列表任务（kind=list）`：空列表错误、真实下载与完成状态/文件校验；
+  - 原有用例 02（歌手专辑接口返回 -460 时兜底 `GetArtistTracks`）与测试歌曲（原 Supernova
+    匿名不可用，更新为可匿名试听/下载且有歌词的免费曲目 `478507889`）已适配上游变化；
+  - 暂停/取消用例因 CDN 速度变快，将轮询间隔缩短到 5ms 以稳定命中下载中段。
+- **补充歌词接口**：`venv/bin/python scripts/test_backfill.py` → **PASS=6 FAIL=0 SKIP=0**。
+- **Release 构建**：`bash scripts/build.sh assembleRelease` → **BUILD SUCCESSFUL**（含 Lint Vital）。
+- **APK 验证**：`bash scripts/verify.sh <release-apk>` → **全部验证通过**：
+  包名/版本 v1.1.0（versionCode 2）/minSdk 26/targetSdk 35/签名/内嵌 Python 资产；
+  并从 APK 提取 Chaquopy `.pyc` 冒烟通过真实解析、搜索、下载、SAF 歌词复制与补充歌词流程。
+- **交付 APK**：`~/share/APKS/NCMD/NCMDownloader-1.1.0-release.apk`
+  （44 MB，sha256 `0f45afc1d2a31bfde302357573784edd160f8ba96a2e85c9d2998baadd0e4633`）。
+- **待真机确认**：搜索页试听/拖动进度条/勾选交互、下载列表拖动排序与自动移出、
+  菜单三入口切换、SAF/通知权限等（按用户要求由用户自测，见下方测试方案）。
+
 > 版本说明：本文档记录开发过程中的内部迭代记录；对外发布版本统一为 **v1.0.0（versionCode 1）**，
 > 文中出现的早期版本号为开发期内部构建，相关修复均已包含在发布版中。
 

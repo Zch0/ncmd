@@ -9,6 +9,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/scripts/toolchain-env.sh"
 
 APK="${1:-$ROOT/android-app/app/build/outputs/apk/debug/app-debug.apk}"
+case "$APK" in
+  /*) ;;
+  *) APK="$PWD/$APK" ;;
+esac
 BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
 AAPT="$BUILD_TOOLS/aapt"
 APKSIGNER="$BUILD_TOOLS/apksigner"

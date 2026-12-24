@@ -183,8 +183,9 @@ python3 scripts/test_engine.py
 ```
 
   覆盖：初始化/配置、链接解析（歌单/单曲/专辑/歌手/用户）、无效 Cookie、匿名下载免费歌曲
-  （标签+歌词+SAF 暂存）、断点续传（sha256 一致性）、暂停/恢复、取消清理、错误路径、进程级恢复。
-  当前结果：**9/9 通过**（详见 [docs/ENGINE_NOTES.md](docs/ENGINE_NOTES.md)）。
+  （标签+歌词+SAF 暂存）、断点续传（sha256 一致性）、暂停/恢复、取消清理、错误路径、进程级恢复、
+  搜索与单曲试听地址、统一下载列表任务（kind=list）。
+  当前结果：**11/11 通过**（含新增搜索/试听与统一下载列表用例，详见 [docs/ENGINE_NOTES.md](docs/ENGINE_NOTES.md)）。
 
 - **补充歌词接口测试**：
 
