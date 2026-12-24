@@ -27,6 +27,7 @@ class LogAdapter : RecyclerView.Adapter<LogAdapter.VH>() {
     private val items = ArrayList<LogEntry>()
 
     fun submit(entries: List<LogEntry>) {
+        if (items == entries) return
         items.clear()
         items.addAll(entries)
         notifyDataSetChanged()

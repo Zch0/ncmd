@@ -101,7 +101,7 @@
 ## 4. 日志页
 
 - 数据：引擎侧 `EngineBridge.logs(sinceSeq)` 增量拉取（`sinceSeq` 持久在页面内，`page.next` 推进；`clearLogs` 后重置为 0），Kotlin 侧 `AppLog.snapshot()` 全量；两者合并为 `LogEntry(time, level, text)` 并按时间字符串排序。
-- 刷新：`repeatOnLifecycle(RESUMED)` 内每 **1500ms** 刷新，`onPause` 停止；工具栏“刷新”可手动触发（`refreshing` 标志防重入）。新增内容后自动滚到底部。
+- 刷新：`repeatOnLifecycle(RESUMED)` 内每 **1500ms** 刷新，`onPause` 停止；工具栏“刷新”可手动触发（`refreshing` 标志防重入）。仅在列表已位于底部时自动跟随最新日志；用户向上翻阅后保持当前阅读位置，右下角显示向下箭头按钮（`fab_scroll_bottom`），点击后滚到最新日志行并在到底后隐藏按钮。日志内容无变化时不触发 `notifyDataSetChanged()`。
 - 展示：`item_log_line.xml` 使用 `HorizontalScrollView` + `monospace` 11sp，超长行可横向滚动；`LogAdapter` 按等级着色（`log_debug` 灰 / `log_info` 蓝 / `log_warning` 橙 / `log_error` 红）。
 - 分享：`EngineBridge.exportLogText()`（完整引擎日志）+ `AppLog.text()` → 写入 `cacheDir/logs/ncmd-log-yyyyMMdd-HHmmss.txt` → `FileProvider.getUriForFile(context, "$packageName.fileprovider", file)` → `ACTION_SEND` + `text/plain` + `EXTRA_STREAM` + `FLAG_GRANT_READ_URI_PERMISSION`，`Intent.createChooser` 选择目标应用。`res/xml/file_paths.xml` 已包含 `cache-path "."`，无需改动。
 - 导出：`ActivityResultContracts.CreateDocument("text/plain")`，先收集文本再 `launch("ncmd-log-<时间>.txt")`，用户选定位置后用 `contentResolver.openOutputStream(uri)` 写入（IO 线程）。

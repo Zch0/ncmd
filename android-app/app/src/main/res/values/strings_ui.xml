@@ -209,6 +209,7 @@
     <string name="ui_log_save">导出</string>
     <string name="ui_log_clear">清空</string>
     <string name="ui_log_empty">暂无日志\n登录或开始下载后，这里会显示引擎与应用运行日志</string>
+    <string name="ui_log_scroll_bottom">滚动到最新日志</string>
     <string name="ui_log_share_chooser">分享日志</string>
     <string name="ui_log_share_subject">NCM 下载器运行日志</string>
     <string name="ui_log_share_text">日志文件由 NCM 下载器生成，包含运行过程中的诊断信息。</string>

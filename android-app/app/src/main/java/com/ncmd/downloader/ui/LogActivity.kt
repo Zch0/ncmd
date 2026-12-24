@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.ncmd.downloader.R
@@ -82,6 +83,18 @@ class LogActivity : AppCompatActivity() {
         adapter = LogAdapter()
         binding.rvLogs.layoutManager = LinearLayoutManager(this)
         binding.rvLogs.adapter = adapter
+        binding.rvLogs.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                updateFollowState()
+            }
+
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                updateFollowState()
+            }
+        })
+        binding.fabScrollBottom.setOnClickListener {
+            scrollToBottom()
+        }
 
         binding.toolbar.setNavigationOnClickListener { finish() }
         setupMenu()
@@ -123,9 +136,14 @@ class LogActivity : AppCompatActivity() {
             }
             val appEntries = parseAppLogEntries(AppLog.snapshot())
             val merged = (engineEntries + appEntries).sortedBy { it.time }
+            val wasAtBottom = adapter.itemCount == 0 || !binding.rvLogs.canScrollVertically(1)
             adapter.submit(merged)
             binding.tvEmpty.visibility = if (merged.isEmpty()) View.VISIBLE else View.GONE
-            scrollToBottom()
+            if (wasAtBottom) {
+                scrollToBottom()
+            } else {
+                updateFollowState()
+            }
             if (autoSharePending) {
                 autoSharePending = false
                 shareLogs()
@@ -152,7 +170,15 @@ class LogActivity : AppCompatActivity() {
         binding.rvLogs.post {
             val count = adapter.itemCount
             if (count > 0) binding.rvLogs.scrollToPosition(count - 1)
+            binding.rvLogs.post { updateFollowState() }
         }
+    }
+
+    /** 根据当前位置只在未处于底部时显示“回到底部”箭头。 */
+    private fun updateFollowState() {
+        val atBottom = !binding.rvLogs.canScrollVertically(1)
+        val showButton = !atBottom && adapter.itemCount > 0
+        binding.fabScrollBottom.visibility = if (showButton) View.VISIBLE else View.GONE
     }
 
     // ---------------------------------------------------------------- 工具栏
@@ -270,6 +296,7 @@ class LogActivity : AppCompatActivity() {
                     engineSeq = 0L
                     adapter.submit(emptyList())
                     binding.tvEmpty.visibility = View.VISIBLE
+                    binding.fabScrollBottom.visibility = View.GONE
                     snackbar(getString(R.string.ui_log_cleared))
                 }
             }

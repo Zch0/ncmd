@@ -13,8 +13,8 @@ android {
         applicationId = "com.ncmd.downloader"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.1.1"
 
         // Chaquopy Python 运行时为原生组件，需显式声明 ABI。
         // Python 3.12+ 仅支持 64 位：arm64-v8a 覆盖真机，x86_64 用于模拟器/少数 x86 设备。
