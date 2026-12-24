@@ -3,13 +3,13 @@
 """ncm_engine 补充歌词接口测试脚本（v1.0.0）。
 
 覆盖 docs/BACKFILL_CONTRACT.md 第 4 节的 6 组用例：
-  1. 真实网络下载免费歌曲 29732235（tag=True, lyrics=True），删掉 .lrc 模拟用户现场；
+  1. 真实网络下载免费歌曲 478507889（tag=True, lyrics=True），删掉 .lrc 模拟用户现场；
      probe_audio 恢复 song_id / title / artists / album / duration，且不写任何文件。
   2. fetch_lyrics_by_id 返回非空歌词。
   3. 复制音频并删除 comment/COMM 帧（只留 title/artist/album）后，
      match_lyrics 仍能命中同一 id 且 score >= min_score。
-  4. 仅文件名（title/artists 为空）从 "01. Supernova - Laszlo.mp3" 解析并命中；
-     默认模板 "Supernova - Laszlo.mp3" 也能解析。
+  4. 仅文件名（title/artists 为空）从 "01. 卡农（经典钢琴版） - dylanf.mp3" 解析并命中；
+     默认模板 "卡农（经典钢琴版） - dylanf.mp3" 也能解析。
   5. 乱造 title/artist → match:null + candidates；未达阈值 → match:null，均不抛异常。
   6. 错误路径：不存在的音频路径 / 非音频文件 / 非法 JSON / 空请求 / 非法歌 ID 返回中文
      ok=false；网络可用时再测“不存在的歌 ID”（NCMD_SKIP_NETWORK=1 时跳过该子项）。
@@ -52,15 +52,15 @@ HOME = os.path.join(ROOT, "home")
 CACHE = os.path.join(ROOT, "cache")
 STAGING = os.path.join(ROOT, "staging")
 
-SONG_ID = 29732235          # Supernova - Laszlo（免费歌曲，标准音质可匿名下载）
-SONG_TITLE = "Supernova"
-SONG_ARTISTS = "Laszlo"
-SONG_ALBUM = "Supernova"
-SONG_DT_MS = 326844         # 搜索接口返回的时长，用于容差校验
+SONG_ID = 478507889          # 卡农（经典钢琴版） - dylanf（免费歌曲，标准音质可匿名下载）
+SONG_TITLE = "卡农（经典钢琴版）"
+SONG_ARTISTS = "dylanf"
+SONG_ALBUM = "卡农Canon in D"
+SONG_DT_MS = 300751         # 搜索接口返回的时长，用于容差校验
 DURATION_TOLERANCE_MS = 2000
 
-FILENAME_ONLY = "01. Supernova - Laszlo.mp3"
-FILENAME_DEFAULT = "Supernova - Laszlo.mp3"
+FILENAME_ONLY = "01. 卡农（经典钢琴版） - dylanf.mp3"
+FILENAME_DEFAULT = "卡农（经典钢琴版） - dylanf.mp3"
 
 SKIP_NETWORK = os.environ.get("NCMD_SKIP_NETWORK", "").strip() == "1"
 
@@ -184,7 +184,7 @@ def _wait_terminal(timeout=180.0):
 
 
 def _download_user_scene():
-    """用现有引擎下载 29732235（tag + lyrics），删掉 .lrc，返回音频路径。"""
+    """用现有引擎下载 478507889（tag + lyrics），删掉 .lrc，返回音频路径。"""
     _configure()
     response = _json(
         eng.start_download(
@@ -288,7 +288,7 @@ def test_01_user_scene_and_probe():
     assert SONG_ARTISTS in tags["artists"], "artists 标签异常：%r" % tags["artists"]
     assert tags["album"] == SONG_ALBUM, "album 标签异常：%r" % tags["album"]
     assert tags["tracknumber"] == "1", "tracknumber 标签异常：%r" % tags["tracknumber"]
-    assert tags["date"] == "2014", "date 标签异常：%r" % tags["date"]
+    assert tags["date"] == "2017", "date 标签异常：%r" % tags["date"]
     assert "music.163.com/song?id=%d" % SONG_ID in tags["comment"], (
         "comment 未从 MP3 COMM 帧恢复：%r" % tags["comment"]
     )

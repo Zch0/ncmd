@@ -79,10 +79,15 @@ cfg = {"quality":"standard","concurrency":1,"template":"{no}. {title} - {artists
        "lyrics":True,"tag":True,"retries":1,"force_http":False,"real_ip":"",
        "log_level":"INFO","auto_resume":True,"skip_existing":True,"timeout":30}
 assert json.loads(ncm_engine.configure(json.dumps(cfg)))["ok"]
-r = json.loads(ncm_engine.resolve_link("https://music.163.com/song?id=29732235"))
+r = json.loads(ncm_engine.resolve_link("https://music.163.com/song?id=478507889"))
 assert r["ok"] and r["track_count"] == 1, r
+sr = json.loads(ncm_engine.search_songs("起风了", "3", "0"))
+assert sr["ok"] and sr["tracks"] and len(sr["tracks"]) <= 3, sr
+print("search ok:", sr["tracks"][0]["title"], "-", sr["tracks"][0]["artists"])
+bad_play = json.loads(ncm_engine.get_play_url("0"))
+assert bad_play.get("ok") is False and bad_play.get("error"), bad_play
 st = json.loads(ncm_engine.start_download(json.dumps({
-    "kind":"song","id":"29732235","title":r["title"],
+    "kind":"song","id":"478507889","title":r["title"],
     "staging_dir":os.path.join(work,"staging"),"in_place":False,"subfolder":"verify"})))
 assert st["ok"], st
 final = None
@@ -128,14 +133,14 @@ for dp, _, fs in os.walk(saf):
         if f.endswith(".mp3"):
             tagged_audio = os.path.join(dp, f)
 assert tagged_audio, "找不到冒烟下载的音频"
-bf_file = os.path.join(bf_dir, "01. Supernova - Laszlo.mp3")
+bf_file = os.path.join(bf_dir, "01. 卡农（经典钢琴版） - dylanf.mp3")
 open(bf_file, "wb").write(open(tagged_audio, "rb").read())
 probe = json.loads(ncm_engine.probe_audio(bf_file))
-assert probe["ok"] and probe["song_id"] == 29732235, probe
-assert probe["tags"]["title"] == "Supernova" and "Laszlo" in probe["tags"]["artists"], probe
-lyric1 = json.loads(ncm_engine.fetch_lyrics_by_id(29732235))
+assert probe["ok"] and probe["song_id"] == 478507889, probe
+assert probe["tags"]["title"] == "卡农（经典钢琴版）" and "dylanf" in probe["tags"]["artists"], probe
+lyric1 = json.loads(ncm_engine.fetch_lyrics_by_id(478507889))
 assert lyric1["ok"] and lyric1["has_lyric"] and "[00:" in lyric1["lyric"], lyric1
-open(os.path.join(bf_dir, "01. Supernova - Laszlo.lrc"), "w", encoding="utf-8").write(lyric1["lyric"])
+open(os.path.join(bf_dir, "01. 卡农（经典钢琴版） - dylanf.lrc"), "w", encoding="utf-8").write(lyric1["lyric"])
 print("backfill probe: song_id=%s id_source=%s duration=%s" % (
     probe["song_id"], probe["id_source"], probe["duration_ms"]))
 
@@ -151,15 +156,15 @@ lookup = json.loads(ncm_engine.match_lyrics(json.dumps({
     "artists": probe2["tags"].get("artists", ""),
     "album": probe2["tags"].get("album", ""),
     "duration_ms": probe2["duration_ms"],
-    "file_name": "01. Supernova - Laszlo.mp3",
+    "file_name": "01. 卡农（经典钢琴版） - dylanf.mp3",
     "min_score": 0.8,
 })))
-assert lookup["ok"] and lookup["match"] and lookup["match"]["song_id"] == 29732235, lookup
+assert lookup["ok"] and lookup["match"] and lookup["match"]["song_id"] == 478507889, lookup
 assert lookup["has_lyric"] and "[00:" in lookup["lyric"], lookup
 print("backfill search match: id=%s score=%s lyric_len=%s" % (
     lookup["match"]["song_id"], lookup["match"]["score"], len(lookup["lyric"])))
 # 模拟 Kotlin 写回 .lrc（同名文件已存在则跳过）
-if not os.path.isfile(os.path.join(bf_dir, "01. Supernova - Laszlo.lrc")):
+if not os.path.isfile(os.path.join(bf_dir, "01. 卡农（经典钢琴版） - dylanf.lrc")):
     raise AssertionError("模拟写回 lrc 失败")
 print("backfill simulation ok:", len(os.listdir(bf_dir)), "files in dir")
 EOF

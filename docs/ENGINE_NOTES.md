@@ -13,7 +13,7 @@
 
 ---
 
-## 1. 导出函数（19 个，全部只收发 JSON `str`）
+## 1. 导出函数（21 个，全部只收发 JSON `str`）
 
 | 函数 | 说明 |
 |---|---|
@@ -22,8 +22,8 @@
 | `login(cookie_header)` | Cookie 登录；支持 `MUSIC_U=...; __csrf=...`、单 `MUSIC_U`、裸 token；显式写入 `.music.163.com` 域并用 `GetCurrentLoginStatus` 校验 |
 | `account_status()` | 返回 Account；未登录时 `logged_in=false, anonymous=true`，不触发网络 |
 | `logout()` | 调用 `LoginLogout`（失败忽略）并清除本地会话 |
-| `resolve_link(text)` | 分享文本/URL/纯 ID → 资源元信息 + 最多 300 首 `tracks` 预览 |
-| `start_download(request_json)` | 解析请求、创建任务并**立即**返回（无网络请求），后台线程执行 |
+| `resolve_link(text, full="0")` | 分享文本/URL/纯 ID → 资源元信息 + 最多 300 首 `tracks` 预览（`full="1"` 返回完整曲目） |
+| `start_download(request_json)` | 解析请求、创建任务并**立即**返回；支持 `kind="list"` 由 `tracks` 直接提供统一下载列表曲目 |
 | `resume_download()` | 恢复暂停/失败/进程重启后的任务，复用 `.part` 与已完成文件 |
 | `pause_download()` | 置 paused、保留 `.part`，下载线程在 chunk 边界停下 |
 | `cancel_download()` | 置 cancelled、删除本任务暂存文件、清除持久状态（同步等待清理，最多 15s） |
@@ -36,6 +36,8 @@
 | `export_log_text()` | 导出全部内存日志文本，超过 500KB 截断并置 `truncated` |
 | `network_test()` | API/CDN 连通性与延迟、本机出口 IP |
 | `get_versions()` | python / pyncm / requests 版本 |
+| `search_songs(keyword, limit, offset)` | 搜索单曲（cloudsearch），返回封面/歌名/歌手/专辑/时长/fee 与分页标记 |
+| `get_play_url(song_id)` | 获取单曲试听地址（standard→higher→exhigh 降级，支持 freeTrialInfo） |
 
 内部实现要点：
 

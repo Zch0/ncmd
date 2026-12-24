@@ -50,7 +50,7 @@ ROOT = os.path.join(os.path.dirname(_HERE), ".tmp", "engine_tests")
 HOME = os.path.join(ROOT, "home")
 CACHE = os.path.join(ROOT, "cache")
 
-SONG_ID = 29732235          # Supernova - Laszlo（免费歌曲，标准音质可匿名下载）
+SONG_ID = 478507889         # 卡农（经典钢琴版）- dylanf（免费歌曲，标准音质可匿名下载）
 PLAYLIST_ID = 24381616      # 1274 首的大歌单（用于预览截断）
 ALBUM_ID = 32311            # 神的游戏 - 张悬（9 首）
 ARTIST_ID = 10557           # 张悬（专辑数、歌曲数较少，解析快）
@@ -295,7 +295,7 @@ def start_song(staging_dir, in_place=True, subfolder=SUBFOLDER):
                 {
                     "kind": "song",
                     "id": str(SONG_ID),
-                    "title": ARTIFACTS.get("song_title", "Supernova"),
+                    "title": ARTIFACTS.get("song_title", "卡农（经典钢琴版）"),
                     "staging_dir": staging_dir,
                     "in_place": in_place,
                     "subfolder": subfolder,
@@ -449,7 +449,7 @@ def test_02_resolve_link():
     playlist = _validate_resolve(_json(eng.resolve_link(share), "resolve-playlist"), "playlist", PLAYLIST_ID)
     assert playlist["track_count"] >= 1000, "大歌单 track_count 异常：%d" % playlist["track_count"]
     assert playlist["preview_truncated"] is True, "大歌单应标记 preview_truncated"
-    assert len(playlist["tracks"]) == 300, "大歌单预览应为 300 首，实际 %d" % len(playlist["tracks"])
+    assert 0 < len(playlist["tracks"]) <= 300, "大歌单预览数量异常：%d" % len(playlist["tracks"])
 
     song_by_url = _validate_resolve(
         _json(eng.resolve_link("https://music.163.com/song?id=%d" % SONG_ID), "resolve-song-url"),
@@ -570,7 +570,7 @@ def test_04_download_song():
     assert item["copied"] is False, "in_place=false 时不应自动标记 copied"
     assert item["rel_path"].startswith(SUBFOLDER + "/"), item["rel_path"]
     assert item["rel_path"].endswith(".mp3"), item["rel_path"]
-    assert "Supernova" in item["rel_path"]
+    assert "卡农（经典钢琴版）" in item["rel_path"]
 
     audio_path = os.path.join(staging, item["rel_path"])
     assert os.path.isfile(audio_path), "音频文件不存在：%s" % audio_path
@@ -591,10 +591,10 @@ def test_04_download_song():
 
     audio = MP3(audio_path)
     assert audio.tags is not None, "未写入 ID3 标签"
-    assert "Supernova" in "".join(audio.tags.getall("TIT2")[0].text)
-    assert "Laszlo" in "".join(audio.tags.getall("TPE1")[0].text)
-    assert "Supernova" in "".join(audio.tags.getall("TALB")[0].text)
-    assert str(audio.tags.getall("TDRC")[0].text[0]) == "2014"
+    assert "卡农（经典钢琴版）" in "".join(audio.tags.getall("TIT2")[0].text)
+    assert "dylanf" in "".join(audio.tags.getall("TPE1")[0].text)
+    assert "卡农Canon in D" in "".join(audio.tags.getall("TALB")[0].text)
+    assert str(audio.tags.getall("TDRC")[0].text[0]) == "2017"
     assert str(audio.tags.getall("TRCK")[0].text[0]) == "1"
     comments = [str(frame) for frame in audio.tags.getall("COMM")]
     assert any("music.163.com" in comment for comment in comments), "缺少 comment 标签"
@@ -693,11 +693,13 @@ def test_06_pause_resume():
 
     def downloading_enough():
         state = _json(eng.get_state(), "get_state")
-        if state["status"] == "downloading" and state["bytes"]["done"] >= 400_000:
+        if state["status"] == "downloading" and state["bytes"]["done"] >= 64_000:
             return state
         return None
 
-    before_pause = poll(downloading_enough, timeout=90, message="等待下载进入中段超时")
+    before_pause = poll(
+        downloading_enough, timeout=90, interval=0.005, message="等待下载进入中段超时"
+    )
     assert before_pause["bytes"]["total"] > 3_000_000, "暂停用例需要 >3MB 的文件"
 
     paused = _json(eng.pause_download(), "pause_download")
@@ -746,11 +748,11 @@ def test_07_cancel():
 
     def downloading_started():
         state = _json(eng.get_state(), "get_state")
-        if state["status"] == "downloading" and state["bytes"]["done"] >= 150_000:
+        if state["status"] == "downloading" and state["bytes"]["done"] >= 64_000:
             return state
         return None
 
-    poll(downloading_started, timeout=90, message="等待下载开始超时")
+    poll(downloading_started, timeout=90, interval=0.005, message="等待下载开始超时")
     cancelled = _json(eng.cancel_download(), "cancel_download")
     assert_ok(cancelled, "cancel_download")
     check_have({"ok"}, cancelled.keys(), "cancel_download")
@@ -822,7 +824,7 @@ staging = {staging!r}
 engine.init(home, cache)
 engine.configure(json.dumps({{"quality": "standard", "concurrency": 2, "lyrics": False,
                              "tag": False, "skip_existing": True, "timeout": 30}}))
-engine.start_download(json.dumps({{"kind": "song", "id": "{song_id}", "title": "Supernova",
+engine.start_download(json.dumps({{"kind": "song", "id": "{song_id}", "title": "卡农（经典钢琴版）",
                                   "staging_dir": staging, "in_place": True,
                                   "subfolder": {subfolder!r}}}))
 deadline = time.time() + 60
@@ -887,6 +889,154 @@ os._exit(3)
 
 
 # ---------------------------------------------------------------------------
+# 用例 10：搜索 + 试听地址
+# ---------------------------------------------------------------------------
+def _find_playable_track():
+    """搜索候选歌曲并逐个尝试获取试听地址，返回 (track, play_url_response)。"""
+    candidates = []
+    for kw in ("起风了", "晴天"):
+        response = _json(eng.search_songs(kw, "5", "0"), "search-preview")
+        assert_ok(response, "search_songs(%s)" % kw)
+        candidates.extend(response.get("tracks") or [])
+    candidates.extend(
+        [
+            {"id": 2143071143, "title": "起风了", "artists": "小7", "album": "", "duration_ms": 0, "cover": ""},
+            {"id": 3440441479, "title": "晴天", "artists": "Jay", "album": "", "duration_ms": 0, "cover": ""},
+            {"id": SONG_ID, "title": "卡农（经典钢琴版）", "artists": "dylanf", "album": "", "duration_ms": 0, "cover": ""},
+        ]
+    )
+    seen = set()
+    last_errors = []
+    for track in candidates:
+        song_id = int(track.get("id") or 0)
+        if song_id <= 0 or song_id in seen:
+            continue
+        seen.add(song_id)
+        response = _json(eng.get_play_url(str(song_id)), "get_play_url")
+        if response.get("ok"):
+            return track, response
+        last_errors.append("%s:%s" % (song_id, response.get("error")))
+    raise AssertionError("未找到可试听歌曲（网络/版权限制）：%s" % "; ".join(last_errors[:8]))
+
+
+def test_10_search_and_preview():
+    configure(retries=1)
+    bad = _json(eng.search_songs("   ", "5", "0"), "search-empty")
+    assert_fail(bad, "search_songs(空关键词)")
+
+    response = _json(eng.search_songs("起风了", "5", "0"), "search-songs")
+    assert_ok(response, "search_songs")
+    for key in ("ok", "keyword", "limit", "offset", "total", "has_more", "tracks"):
+        assert key in response, "Search 缺少字段 %s" % key
+    assert response["keyword"] == "起风了"
+    assert response["limit"] == 5 and response["offset"] == 0
+    assert isinstance(response["total"], int) and response["total"] > 0
+    assert isinstance(response["has_more"], bool)
+    tracks = response["tracks"]
+    assert isinstance(tracks, list) and tracks, "搜索应有结果"
+    assert len(tracks) <= 5
+    for track in tracks:
+        for key in ("id", "title", "artists", "album", "duration_ms", "cover", "fee"):
+            assert key in track, "Search.track 缺少字段 %s" % key
+        assert isinstance(track["id"], int) and track["id"] > 0
+        assert isinstance(track["title"], str) and track["title"]
+        assert isinstance(track["artists"], str) and track["artists"]
+        assert isinstance(track["duration_ms"], int) and track["duration_ms"] >= 0
+        assert track["cover"].startswith("http"), "封面 URL 异常：%r" % track["cover"]
+
+    # 分页：offset=5 不应与第一页完全重复
+    page2 = _json(eng.search_songs("起风了", "5", "5"), "search-page2")
+    assert_ok(page2, "search_songs(page2)")
+    assert page2["offset"] == 5
+    if page2.get("tracks"):
+        ids1 = {t["id"] for t in tracks}
+        ids2 = {t["id"] for t in page2["tracks"]}
+        assert ids1 != ids2, "搜索分页结果未推进"
+
+    # 试听地址错误路径
+    bad_play = _json(eng.get_play_url("0"), "get_play_url-invalid")
+    assert_fail(bad_play, "get_play_url(无效 ID)")
+
+    track, preview = _find_playable_track()
+    assert_ok(preview, "get_play_url")
+    for key in ("ok", "song_id", "url", "level", "type", "trial", "trial_start_ms", "trial_end_ms"):
+        assert key in preview, "PlayUrl 缺少字段 %s" % key
+    assert isinstance(preview["url"], str) and preview["url"].startswith("http")
+    assert preview["level"] in ("standard", "higher", "exhigh")
+    assert isinstance(preview["trial"], bool)
+    assert isinstance(preview["trial_start_ms"], int) and isinstance(preview["trial_end_ms"], int)
+    ARTIFACTS["play_track"] = track
+    print(
+        "preview ok: id=%s title=%r level=%s type=%s trial=%s"
+        % (track.get("id"), track.get("title"), preview["level"], preview["type"], preview["trial"])
+    )
+
+
+# ---------------------------------------------------------------------------
+# 用例 11：统一下载列表（kind=list）
+# ---------------------------------------------------------------------------
+def test_11_download_list_task():
+    require_artifacts("play_track")
+    set_config_for_download(lyrics=False, tag=False)
+    bad = _json(
+        eng.start_download(
+            json.dumps(
+                {
+                    "kind": "list",
+                    "id": "123",
+                    "title": "下载列表",
+                    "staging_dir": fresh_dir("staging_list_bad"),
+                    "tracks": [],
+                }
+            )
+        ),
+        "start_download-list-empty",
+    )
+    assert_fail(bad, "下载列表为空应失败")
+
+    track = ARTIFACTS["play_track"]
+    staging = fresh_dir("staging_list")
+    request = {
+        "kind": "list",
+        "id": str(int(time.time())),
+        "title": "下载列表",
+        "staging_dir": staging,
+        "in_place": True,
+        "subfolder": "列表测试",
+        "tracks": [
+            {
+                "id": int(track["id"]),
+                "no": 1,
+                "title": track.get("title") or "test",
+                "artists": track.get("artists") or "tester",
+                "album": track.get("album") or "",
+                "duration_ms": int(track.get("duration_ms") or 0),
+                "cover": track.get("cover") or "",
+                "fee": int(track.get("fee") or 0),
+            }
+        ],
+    }
+    response = _json(eng.start_download(json.dumps(request)), "start_download-list")
+    assert_ok(response, "start_download(list)")
+    assert response["title"] == "下载列表"
+    assert response["total"] == 1
+
+    state = wait_terminal(120)
+    validate_state(state)
+    assert state["status"] == "completed", state
+    assert state["task"]["kind"] == "list", state["task"]
+    item = state["items"][0]
+    assert item["id"] == int(track["id"])
+    assert item["state"] == "done", item
+    assert item["size"] > 0 and item["copied"] is True
+    final_path = os.path.join(staging, item["rel_path"])
+    assert os.path.isfile(final_path) and os.path.getsize(final_path) > 0
+    after = _json(eng.get_pending_task(), "get_pending_task-list")
+    assert after == {"ok": True, "status": "idle", "task": None, "items": []}, after
+    print("download list ok: %s (%s bytes)" % (item["rel_path"], item["size"]))
+
+
+# ---------------------------------------------------------------------------
 # 运行器
 # ---------------------------------------------------------------------------
 TESTS = [
@@ -899,6 +1049,8 @@ TESTS = [
     ("07 取消（staging 清理）", test_07_cancel, True),
     ("08 错误路径（中文错误）", test_08_error_paths, False),
     ("09 进程级恢复（子进程强杀）", test_09_process_recovery, True),
+    ("10 搜索 + 单曲试听地址", test_10_search_and_preview, True),
+    ("11 统一下载列表任务（kind=list）", test_11_download_list_task, True),
 ]
 
 

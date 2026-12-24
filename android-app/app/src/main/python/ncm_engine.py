@@ -41,6 +41,7 @@ try:  # pragma: no cover - 环境问题分支
     from pyncm import DumpSessionAsString, LoadSessionFromString, Session
     from pyncm.apis import album as api_album
     from pyncm.apis import artist as api_artist
+    from pyncm.apis import cloudsearch as api_cloudsearch
     from pyncm.apis import login as api_login
     from pyncm.apis import playlist as api_playlist
     from pyncm.apis import track as api_track
@@ -64,6 +65,7 @@ ENGINE_VERSION = _PYNCM_VERSION or "1.8.1"
 
 QUALITY_ORDER = ["standard", "higher", "exhigh", "lossless", "hires", "jymaster"]
 KINDS = ("song", "playlist", "album", "artist", "user")
+DOWNLOAD_KINDS = KINDS + ("list",)
 
 DEFAULT_CONFIG = {
     "quality": "exhigh",
@@ -679,8 +681,8 @@ def _track_from_detail(song):
         "title": str(song.get("name") or "未知歌曲"),
         "artists": " / ".join(names) if names else "未知艺术家",
         "album": str(album.get("name") or ""),
-        "duration_ms": _as_int(song.get("dt")),
-        "cover": _https(album.get("picUrl") or ""),
+        "duration_ms": _as_int(song.get("dt") if song.get("dt") is not None else song.get("duration")),
+        "cover": _https(album.get("picUrl") or song.get("picUrl") or ""),
         "publish_time": _as_int(song.get("publishTime")),
     }
 
@@ -816,6 +818,30 @@ def _resolve_artist(artist_id, session, limit):
             if track["id"] > 0 and track["id"] not in seen:
                 seen.add(track["id"])
                 tracks.append(track)
+    if not tracks:
+        # 歌手专辑接口在部分网络/风控环境下会返回 -460；改用歌手歌曲接口兜底
+        try:
+            songs_data = _call_api(
+                api_artist.GetArtistTracks,
+                artist_id,
+                limit=1000,
+                session=session,
+                what="获取歌手歌曲",
+            )
+            songs_data = _ensure_dict(songs_data, "获取歌手歌曲")
+            for song in songs_data.get("songs") or []:
+                if not isinstance(song, dict):
+                    continue
+                track = _track_from_detail(song)
+                if track["id"] > 0 and track["id"] not in seen:
+                    seen.add(track["id"])
+                    tracks.append(track)
+            if tracks:
+                estimated_total = max(estimated_total, _as_int(songs_data.get("total"), 0))
+                all_fetched = True
+                _LOGGER.info("歌手专辑接口无结果，已通过歌手歌曲接口获取 %d 首", len(tracks))
+        except EngineError as exc:
+            _LOGGER.warning("歌手 %s 兜底获取歌曲失败：%s", artist_id, exc.message)
     if limit is None or all_fetched:
         total = len(tracks)
     else:
@@ -2287,19 +2313,23 @@ def logout():
 
 
 @_export
-def resolve_link(text):
-    """解析分享文本/链接/纯 ID，返回资源信息与最多 300 首歌曲预览。"""
+def resolve_link(text, full="0"):
+    """解析分享文本/链接/纯 ID，返回资源信息与歌曲列表。
+
+    默认最多返回 300 首预览（preview_truncated 标记截断）；full 为真时返回完整曲目，
+    供“加入下载列表”使用。
+    """
     _require_inited()
     _require_pyncm()
     kind, resource_id = _parse_link(text)
     session = _ensure_session()
-    limit = 300
+    limit = None if _as_bool(full) else 300
     dataset = _resolve_dataset(kind, resource_id, limit, session=session)
     tracks = dataset.get("tracks") or []
     total = int(dataset.get("track_count") or len(tracks))
     if kind == "song":
         total = len(tracks)
-    truncated = total > len(tracks)
+    truncated = total > len(tracks) and limit is not None
     preview_tracks = [
         {
             "id": int(track.get("id", 0)),
@@ -2310,7 +2340,7 @@ def resolve_link(text):
             "duration_ms": int(track.get("duration_ms", 0)),
             "cover": track.get("cover", ""),
         }
-        for track in tracks[:limit]
+        for track in (tracks if limit is None else tracks[:limit])
     ]
     _cache_put(kind, resource_id, dataset, complete=not truncated)
     _LOGGER.info(
@@ -2333,6 +2363,35 @@ def resolve_link(text):
         "tracks": preview_tracks,
         "preview_truncated": bool(truncated),
     }
+
+
+def _normalize_list_tracks(raw_tracks):
+    """把下载列表请求中的曲目规范化为引擎内部 track 结构。"""
+    if not isinstance(raw_tracks, list):
+        return []
+    tracks = []
+    seen = set()
+    for raw in raw_tracks:
+        if not isinstance(raw, dict):
+            continue
+        song_id = _as_int(raw.get("id"))
+        if song_id <= 0 or song_id in seen:
+            continue
+        seen.add(song_id)
+        no = _as_int(raw.get("no"))
+        if no <= 0:
+            no = len(tracks) + 1
+        tracks.append({
+            "id": song_id,
+            "no": no,
+            "title": str(raw.get("title") or "未知歌曲"),
+            "artists": str(raw.get("artists") or "未知艺术家"),
+            "album": str(raw.get("album") or ""),
+            "duration_ms": _as_int(raw.get("duration_ms")),
+            "cover": _https(str(raw.get("cover") or "")),
+            "publish_time": _as_int(raw.get("publish_time")),
+        })
+    return tracks
 
 
 def _new_task_from_request(request):
@@ -2361,9 +2420,19 @@ def start_download(request_json):
     kind = str(request.get("kind") or "").strip()
     resource_id = str(request.get("id") or "").strip()
     staging_dir = str(request.get("staging_dir") or "").strip()
-    if kind not in KINDS:
+    if kind not in DOWNLOAD_KINDS:
         raise EngineError("不支持的下载类型：%s" % (kind or "空"))
-    if not re.fullmatch(r"\d{1,20}", resource_id):
+    list_tracks = None
+    if kind == "list":
+        list_tracks = _normalize_list_tracks(request.get("tracks"))
+        if not list_tracks:
+            raise EngineError("下载列表为空或没有有效歌曲")
+        if not re.fullmatch(r"\d{1,20}", resource_id):
+            resource_id = str(int(time.time()))
+        request["id"] = resource_id
+        if not str(request.get("title") or "").strip():
+            request["title"] = "下载列表"
+    elif not re.fullmatch(r"\d{1,20}", resource_id):
         raise EngineError("无效的资源 ID")
     if not staging_dir:
         raise EngineError("暂存目录不能为空")
@@ -2373,7 +2442,7 @@ def start_download(request_json):
     except OSError as exc:
         raise EngineError("无法创建暂存目录：%s" % _short_error(exc))
 
-    cache = _cache_get(kind, resource_id)
+    cache = _cache_get(kind, resource_id) if kind != "list" else None
     with _LOCK:
         if _DISPATCHER_ALIVE or (_TASK is not None and _STATUS in ("downloading", "paused")):
             raise EngineError("已有下载任务在进行中，请先取消或等待完成")
@@ -2381,7 +2450,12 @@ def start_download(request_json):
         task = _new_task_from_request(request)
         _TASK = task
         _STATUS = "downloading"
-        if cache and cache.get("complete"):
+        if kind == "list":
+            _apply_dataset_locked(task, {
+                "title": str(request.get("title") or "下载列表"),
+                "tracks": list_tracks,
+            })
+        elif cache and cache.get("complete"):
             _apply_dataset_locked(task, cache["dataset"])
         else:
             task["title"] = str(request.get("title") or "")
@@ -2699,6 +2773,181 @@ def get_versions():
         "pyncm": _PYNCM_VERSION,
         "requests": requests_version,
     }
+
+
+# ---------------------------------------------------------------------------
+# 搜索与试听接口（v1.1.0）：search_songs / get_play_url
+# ---------------------------------------------------------------------------
+@_export
+def search_songs(keyword, limit="30", offset="0"):
+    """搜索单曲（cloudsearch），返回封面/歌名/歌手/专辑/时长等。"""
+    _require_inited()
+    _require_pyncm()
+    kw = str(keyword or "").strip()
+    if not kw:
+        raise EngineError("请输入搜索关键词")
+    lim = max(1, min(_as_int(limit, 30), 50))
+    off = max(0, _as_int(offset, 0))
+    session = _ensure_session()
+    response = _call_api(
+        api_cloudsearch.GetSearchResult,
+        kw,
+        stype=api_cloudsearch.SONG,
+        limit=lim,
+        offset=off,
+        session=session,
+        what="搜索歌曲",
+    )
+    response = _ensure_dict(response, "搜索歌曲")
+    code = _as_int(response.get("code"), 200)
+    if code != 200:
+        raise EngineError("搜索失败：接口返回 code=%s" % code)
+    result = response.get("result") if isinstance(response.get("result"), dict) else {}
+    raw_songs = result.get("songs")
+    if not isinstance(raw_songs, list):
+        raw_songs = []
+    tracks = []
+    for song in raw_songs:
+        if not isinstance(song, dict):
+            continue
+        song_id = _as_int(song.get("id"))
+        if song_id <= 0:
+            continue
+        ar = song.get("ar")
+        if ar is None:
+            ar = song.get("artists")
+        names = []
+        if isinstance(ar, list):
+            for item in ar:
+                if isinstance(item, dict):
+                    name = str(item.get("name") or "").strip()
+                else:
+                    name = str(item or "").strip()
+                if name:
+                    names.append(name)
+        al = song.get("al")
+        if al is None:
+            al = song.get("album")
+        if isinstance(al, dict):
+            album = str(al.get("name") or "").strip()
+            cover = _https(str(al.get("picUrl") or ""))
+        else:
+            album = str(al or "").strip()
+            cover = ""
+        duration = song.get("dt")
+        if duration is None:
+            duration = song.get("duration")
+        tracks.append({
+            "id": song_id,
+            "title": str(song.get("name") or song.get("title") or "未知歌曲").strip(),
+            "artists": " / ".join(names) if names else "未知艺术家",
+            "album": album,
+            "duration_ms": _as_int(duration),
+            "cover": cover,
+            "fee": _as_int(song.get("fee"), 0),
+        })
+    total = _as_int(result.get("songCount"), 0)
+    if total <= 0:
+        total = off + len(tracks)
+        has_more = len(tracks) >= lim
+    else:
+        has_more = (off + len(tracks)) < total
+    _LOGGER.info(
+        "搜索完成：keyword=%r offset=%d limit=%d total=%d returned=%d has_more=%s",
+        kw,
+        off,
+        lim,
+        total,
+        len(tracks),
+        has_more,
+    )
+    return {
+        "ok": True,
+        "keyword": kw,
+        "limit": lim,
+        "offset": off,
+        "total": int(total),
+        "has_more": bool(has_more),
+        "tracks": tracks,
+    }
+
+
+def _fetch_preview_audio(song_id, session):
+    """为试听获取音频地址：优先标准音质，逐级尝试 higher/exhigh。"""
+    last_data = None
+    last_error = None
+    for level in ("standard", "higher", "exhigh"):
+        try:
+            response = _call_api(
+                api_track.GetTrackAudioV1,
+                [song_id],
+                level=level,
+                session=session,
+                what="获取试听地址",
+            )
+            response = _ensure_dict(response, "获取试听地址")
+        except EngineError as exc:
+            last_error = exc
+            continue
+        data = response.get("data")
+        if not isinstance(data, list) or not data:
+            last_error = EngineError("获取试听地址失败（code=%s）" % response.get("code"))
+            continue
+        audio = data[0] if isinstance(data[0], dict) else {}
+        if audio.get("url"):
+            return audio, level
+        last_data = audio
+    fee = _as_int((last_data or {}).get("fee"), -1)
+    if fee == 1:
+        message = "该歌曲为 VIP 歌曲，登录 VIP 账号后可试听"
+    elif fee == 4:
+        message = "该歌曲所在专辑需购买后才能试听"
+    elif fee == 8:
+        message = "该歌曲需要购买或暂不支持试听"
+    elif fee == 0:
+        message = "该歌曲暂无版权，或需要登录后试听"
+    elif last_error is not None:
+        message = last_error.message
+    else:
+        message = "无法获取试听地址（fee=%s）" % fee
+    raise EngineError(message)
+
+
+@_export
+def get_play_url(song_id):
+    """获取单曲试听地址（供 App 内 MediaPlayer 播放）。"""
+    _require_inited()
+    _require_pyncm()
+    sid = _as_int(song_id)
+    if sid <= 0:
+        raise EngineError("歌曲 ID 无效")
+    session = _ensure_session()
+    audio, level = _fetch_preview_audio(sid, session)
+    url = str(audio.get("url") or "").strip()
+    if not url:
+        raise EngineError("未获取到可试听的音频地址")
+    trial = audio.get("freeTrialInfo")
+    trial_info = trial if isinstance(trial, dict) else None
+    result = {
+        "ok": True,
+        "song_id": sid,
+        "url": url,
+        "level": level,
+        "type": _audio_extension(audio, url),
+        "size": _as_int(audio.get("size"), 0),
+        "br": _as_int(audio.get("br"), 0),
+        "trial": bool(trial_info),
+        "trial_start_ms": _as_int(trial_info.get("start")) if trial_info else 0,
+        "trial_end_ms": _as_int(trial_info.get("end")) if trial_info else 0,
+    }
+    _LOGGER.info(
+        "试听地址：song_id=%d level=%s type=%s trial=%s",
+        sid,
+        level,
+        result["type"],
+        result["trial"],
+    )
+    return result
 
 
 # ---------------------------------------------------------------------------

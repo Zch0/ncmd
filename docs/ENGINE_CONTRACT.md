@@ -30,7 +30,9 @@
 | `login(cookie_header)` | Account |
 | `account_status()` | Account |
 | `logout()` | `{"ok":true}` |
-| `resolve_link(text)` | Resolve |
+| `resolve_link(text, full="0")` | Resolve（`full` 为真时返回完整曲目而不是 300 首预览） |
+| `search_songs(keyword, limit="30", offset="0")` | Search（搜索结果） |
+| `get_play_url(song_id)` | PlayUrl（单曲试听地址） |
 | `start_download(request_json)` | `{"ok":true,"task_id":"...","title":"...","total":N}` |
 | `resume_download()` | `{"ok":true}` |
 | `pause_download()` | `{"ok":true}` |
@@ -75,8 +77,39 @@
 ```
 - `text` 可以是分享文本（内含 URL）、URL、纯 ID；解析规则复用 `pyncm.__main__.parse_sharelink` 的思路
   （注意 `pyncm.__main__` 会解析 argparse，**不要 import 它**，在本文件内实现 URL 抽取）。
-- `tracks` 最多返回 300 条（`preview_truncated=true`）；其余信息用于 start_download 内部重新解析。
+- 默认 `tracks` 最多返回 300 条（`preview_truncated=true`）；`full="1"` 时返回完整曲目
+  （`preview_truncated=false`），供 Kotlin 将整个歌单/专辑等加入统一下载列表。
 - 网络失败给中文错误，例如 `{"ok":false,"error":"网络请求失败，请检查网络连接"}`。
+
+### Search（`search_songs(keyword, limit, offset)`）
+```json
+{"ok":true,"keyword":"起风了","limit":30,"offset":0,"total":300,"has_more":true,
+ "tracks":[{"id":1330348068,"title":"起风了","artists":"冯沁苑(买辣椒也用券)","album":"起风了",
+            "duration_ms":325000,"cover":"https://...","fee":8}]}
+```
+- 使用 `pyncm.apis.cloudsearch.GetSearchResult`（`stype=SONG`）；`limit` 限制在 1–50，`offset >= 0`。
+- `fee` 用于 UI 展示 VIP/付费专辑标记；空关键词返回中文错误。
+
+### PlayUrl（`get_play_url(song_id)`）
+```json
+{"ok":true,"song_id":1330348068,"url":"https://...","level":"standard","type":"mp3",
+ "size":5230385,"br":128000,"trial":false,"trial_start_ms":0,"trial_end_ms":0}
+```
+- 供 App 内试听（Android MediaPlayer）；按 `standard → higher → exhigh` 逐级尝试，返回实际可用音质。
+- 若接口返回 `freeTrialInfo`，`trial=true` 并给出起止毫秒；失败返回中文错误
+  （VIP 权限、版权不可用等），不抛异常。
+
+### StartDownload 的列表模式（`kind="list"`）
+```json
+{"kind":"list","id":"1712345000","title":"下载列表",
+ "staging_dir":"/data/user/0/.../files/downloads/1712345",
+ "in_place":false,"subfolder":"",
+ "tracks":[{"id":123,"no":1,"title":"歌名","artists":"A / B","album":"专辑",
+            "duration_ms":180000,"cover":"https://...","fee":0}]}
+```
+- Kotlin 的统一下载列表（搜索勾选 + URL 解析加入）通过此模式创建任务；`tracks` 中有效条目按顺序去重，
+  `no` 缺省时按顺序补 1..N。任务持久化/续传/取消等行为与其它 kind 相同。
+- `tracks` 为空或没有有效歌曲 ID 时返回中文错误；其余 `start_download` 校验与普通模式一致。
 
 ### StartDownload 请求
 ```json
@@ -89,6 +122,7 @@
 - `in_place=false`：engine 写入 staging_dir，item 完成后 `copied=false`，Kotlin 通过 SAF 拷贝，
   再调用 `mark_copied(item_id)`，engine 删除已拷贝的暂存文件。
 - `subfolder`：相对子目录（可为空字符串）。
+- `kind` 额外支持 `"list"`（见上文“列表模式”），由 `tracks` 直接提供曲目，无需重新解析链接。
 - 同一时间只允许一个任务；已有任务的 `start_download` 返回
   `{"ok":false,"error":"已有下载任务在进行中，请先取消或等待完成"}`。
 - 持久化任务到 `home_dir/state.json`；进程被杀后 `get_pending_task()` 可恢复；`resume_download()`
