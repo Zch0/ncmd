@@ -11,13 +11,17 @@ import com.ncmd.downloader.model.EngineException
 import com.ncmd.downloader.model.EngineVersions
 import com.ncmd.downloader.model.LogLine
 import com.ncmd.downloader.model.NetworkTestResult
+import com.ncmd.downloader.model.PlayUrlInfo
 import com.ncmd.downloader.model.ResolveResult
+import com.ncmd.downloader.model.SearchResult
 import com.ncmd.downloader.model.toAccount
 import com.ncmd.downloader.model.toAudioProbe
 import com.ncmd.downloader.model.toLyricsLookup
 import com.ncmd.downloader.model.toDownloadState
 import com.ncmd.downloader.model.toEngineVersions
+import com.ncmd.downloader.model.toPlayUrlInfo
 import com.ncmd.downloader.model.toResolve
+import com.ncmd.downloader.model.toSearchResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -146,7 +150,16 @@ object EngineBridge {
         AppLog.i(TAG, "已退出登录")
     }
 
-    suspend fun resolve(text: String): ResolveResult = callRaw("resolve_link", text).toResolve()
+    suspend fun resolve(text: String, full: Boolean = false): ResolveResult =
+        callRaw("resolve_link", text, if (full) "1" else "0").toResolve()
+
+    /** 搜索单曲（按页返回）。 */
+    suspend fun searchSongs(keyword: String, limit: Int = 30, offset: Int = 0): SearchResult =
+        callRaw("search_songs", keyword, limit.toString(), offset.toString()).toSearchResult()
+
+    /** 获取单曲试听地址。 */
+    suspend fun playUrl(songId: Long): PlayUrlInfo =
+        callRaw("get_play_url", songId.toString()).toPlayUrlInfo()
 
     /** 返回任务摘要（task_id / title / total）。 */
     suspend fun startDownload(requestJson: String): JSONObject = callRaw("start_download", requestJson)

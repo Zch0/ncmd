@@ -56,6 +56,46 @@ data class ResolveResult(
         }
 }
 
+/** 搜索 / 下载列表通用的单曲信息。 */
+data class SongSummary(
+    val id: Long,
+    val title: String,
+    val artists: String,
+    val album: String,
+    val durationMs: Long,
+    val cover: String,
+    val fee: Int = 0,
+) {
+    val isVip: Boolean get() = fee == 1
+    val isPaid: Boolean get() = fee == 4
+
+    val feeLabel: String
+        get() = when (fee) {
+            1 -> "VIP"
+            4 -> "付费专辑"
+            else -> ""
+        }
+}
+
+data class SearchResult(
+    val keyword: String,
+    val total: Int,
+    val offset: Int,
+    val limit: Int,
+    val hasMore: Boolean,
+    val tracks: List<SongSummary>,
+)
+
+data class PlayUrlInfo(
+    val songId: Long,
+    val url: String,
+    val level: String,
+    val type: String,
+    val trial: Boolean,
+    val trialStartMs: Long,
+    val trialEndMs: Long,
+)
+
 data class TaskInfo(
     val taskId: String,
     val title: String,
@@ -268,6 +308,44 @@ internal fun JSONObject.toDownloadState(): DownloadState {
         ),
     )
 }
+
+internal fun JSONObject.toSongSummary(): SongSummary = SongSummary(
+    id = optLong("id", 0),
+    title = optStringOr("", "title"),
+    artists = optStringOr("", "artists"),
+    album = optStringOr("", "album"),
+    durationMs = optLong("duration_ms", 0),
+    cover = optStringOr("", "cover"),
+    fee = optInt("fee", 0),
+)
+
+internal fun JSONObject.toSearchResult(): SearchResult {
+    val arr: JSONArray = optJSONArray("tracks") ?: JSONArray()
+    val tracks = ArrayList<SongSummary>(arr.length())
+    for (i in 0 until arr.length()) {
+        val item = arr.optJSONObject(i) ?: continue
+        val summary = item.toSongSummary()
+        if (summary.id > 0) tracks.add(summary)
+    }
+    return SearchResult(
+        keyword = optStringOr("", "keyword"),
+        total = optInt("total", tracks.size),
+        offset = optInt("offset", 0),
+        limit = optInt("limit", tracks.size),
+        hasMore = optBoolean("has_more", false),
+        tracks = tracks,
+    )
+}
+
+internal fun JSONObject.toPlayUrlInfo(): PlayUrlInfo = PlayUrlInfo(
+    songId = optLong("song_id", 0),
+    url = optStringOr("", "url"),
+    level = optStringOr("", "level"),
+    type = optStringOr("", "type"),
+    trial = optBoolean("trial", false),
+    trialStartMs = optLong("trial_start_ms", 0),
+    trialEndMs = optLong("trial_end_ms", 0),
+)
 
 internal fun JSONObject.toEngineVersions(): EngineVersions = EngineVersions(
     python = optStringOr("", "python"),

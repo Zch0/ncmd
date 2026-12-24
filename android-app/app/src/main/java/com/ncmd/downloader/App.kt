@@ -20,6 +20,7 @@ class App : PyApplication() {
         // 延迟依赖，避免 Application 类加载顺序问题
         com.ncmd.downloader.core.SettingsStore.init(this)
         com.ncmd.downloader.core.AppLog.init(this)
+        com.ncmd.downloader.core.DownloadListStore.init(this)
         com.ncmd.downloader.core.EngineBridge.warmUp(this)
         com.ncmd.downloader.core.DownloadController.init(this)
         com.ncmd.downloader.core.LyricsBackfillController.init(this)

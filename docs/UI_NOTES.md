@@ -142,3 +142,33 @@
 - 实际 gradle 编译（Kotlin 类型检查、ViewBinding 生成、aapt2 资源链接）——按任务约束未运行构建；仅用 Python XML 解析 + `aapt2 compile` 验证了新增 XML/资源无语法错误、资源引用全部存在。
 - 真机运行：WebView 登录页交互、Cookie 实际抓取、日志分享/保存、电池优化与通知权限跳转、深色模式视觉效果。
 - 与 Python 引擎的端到端联调（日志分页 `sinceSeq` 的实际推进、`network_test` 返回格式、`versions` 字段）。
+
+## 9. 搜索 / 试听 / 统一下载列表（v1.1.0）
+
+### 文件
+
+- `ui/SearchActivity.kt` + `ui/SearchAdapter.kt` + `layout/activity_search.xml` + `layout/item_search_track.xml`
+- `ui/DownloadListActivity.kt` + `ui/DownloadListAdapter.kt` + `layout/activity_download_list.xml` + `layout/item_download_list.xml`
+- `ui/PreviewPlayer.kt`（基于 Android 平台 `MediaPlayer`，无新增第三方依赖）
+- `core/DownloadListStore.kt`（持久化 `files/download_list.json`，`StateFlow<List<SongSummary>>`）
+- `res/menu/menu_main.xml`：顶部菜单统一为「链接下载」「搜索歌曲」「下载列表」+ 帮助/日志/设置（溢出）。
+- `res/values/strings_search.xml`：搜索与下载列表文案。
+
+### 搜索页
+
+- 搜索框 `imeOptions=actionSearch` 触发 `EngineBridge.searchSongs(keyword, limit=30, offset)`；RecyclerView 滚动接近底部自动加载下一页。
+- 每行显示封面（`ImageLoader`）、歌名、歌手 · 专辑、时长 · VIP/付费标记；封面居中播放按钮（`bg_play_overlay`）用于试听；
+  行尾 `CheckBox` 直接读写 `DownloadListStore`（勾选即加入、取消勾选即移出）。
+- 试听：点击封面播放按钮 → `DownloadController.playUrl(songId)` → `PreviewPlayer.prepare(url)`；
+  底部迷你播放器卡片显示歌名/歌手/试听片段提示、播放/暂停按钮、关闭按钮与可拖动 `SeekBar`（0–1000 映射到实际毫秒）。
+  试听加载中封面显示小 ProgressBar；切换歌曲会释放上一个 MediaPlayer。
+- `DownloadListStore.items` 变化时同步刷新复选框状态和菜单标题上的数量。
+
+### 下载列表页
+
+- 列表项显示封面/歌名/歌手/专辑/时长，支持单条移出、清空（二次确认）、拖动左侧手柄排序（`ItemTouchHelper`，
+  松手后 `DownloadListStore.reorder` 持久化）。
+- 「开始下载」复用与主页一致的检查：未登录提示（可去登录/仍继续）、仅 WiFi 提示、Android 13+ 通知权限申请；
+  随后调用 `DownloadController.startFromList(entries)`（引擎 `kind="list"` 任务）并跳转主页查看进度。
+- 任务结束（`completed`/`failed`）后 `DownloadController.finishTask` 自动把成功/跳过且无错误的条目移出列表；
+  取消或失败条目保留，列表文件持久化、重启不丢失。

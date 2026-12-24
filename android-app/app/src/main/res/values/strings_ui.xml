@@ -231,7 +231,7 @@
     <string name="ui_help_open_settings">打开设置</string>
     <string name="ui_help_view_log">查看日志</string>
     <string name="ui_help_newbie_title">新手 3 步</string>
-    <string name="ui_help_newbie_content">1. 登录账号：点击“网页登录”，在弹出的网页中扫码或手机号登录，登录成功后 Cookie 会自动获取。\n\n2. 复制链接：在网易云音乐 App 中分享歌曲 / 歌单 / 专辑 / 歌手，复制分享文本或链接。\n\n3. 粘贴并下载：回到首页粘贴链接，点击“开始下载”；确认歌单名称、音质与保存位置后开始。\n\n建议首次使用时到“设置 → 保活”完成电池优化白名单与通知权限设置，避免下载被系统中断。</string>
+    <string name="ui_help_newbie_content">1. 登录账号：点击“网页登录”，在弹出的网页中扫码或手机号登录，登录成功后 Cookie 会自动获取。\n\n2. 加入下载列表：可在首页粘贴网易云链接后点击“加入下载列表”，也可在顶部菜单「搜索歌曲」中搜索、试听并勾选歌曲加入。\n\n3. 开始下载：打开顶部菜单「下载列表」，确认曲目（可移出/拖动排序）后点击“开始下载”；下载完成后已成功歌曲会自动移出列表。\n\n建议首次使用时到“设置 → 保活”完成电池优化白名单与通知权限设置，避免下载被系统中断。</string>
     <string name="ui_help_faq_title">常见问题</string>
     <string name="ui_help_q_login">登录后仍显示未登录？</string>
     <string name="ui_help_a_login">Cookie 可能已过期或登录未完成。请到“设置 → 账号 → 重新登录”重新走一次网页登录；若仍失败，可手动粘贴浏览器中的 Cookie。注意：匿名会话只能下载免费歌曲。</string>

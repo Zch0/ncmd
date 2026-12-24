@@ -11,7 +11,10 @@ import com.ncmd.downloader.model.DownloadState
 import com.ncmd.downloader.model.EngineException
 import com.ncmd.downloader.model.EngineVersions
 import com.ncmd.downloader.model.NetworkTestResult
+import com.ncmd.downloader.model.PlayUrlInfo
 import com.ncmd.downloader.model.ResolveResult
+import com.ncmd.downloader.model.SearchResult
+import com.ncmd.downloader.model.SongSummary
 import com.ncmd.downloader.model.toAccount
 import com.ncmd.downloader.service.DownloadService
 import com.ncmd.downloader.service.NotificationHelper
@@ -28,6 +31,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -222,13 +226,18 @@ object DownloadController {
         _ui.value = _ui.value.copy(targetLabel = SafStore.currentLabel(appContext))
     }
 
-    // ------------------------------------------------------------------ 解析链接
+    // ------------------------------------------------------------------ 解析链接 / 搜索 / 试听
 
-    suspend fun resolve(text: String): ResolveResult = withBusy("正在解析链接…") {
+    suspend fun resolve(text: String, full: Boolean = false): ResolveResult = withBusy("正在解析链接…") {
         val input = text.trim()
         if (input.isEmpty()) throw EngineException("请先粘贴网易云音乐分享链接或 ID")
-        EngineBridge.resolve(input)
+        EngineBridge.resolve(input, full)
     }
+
+    suspend fun search(keyword: String, limit: Int = 30, offset: Int = 0): SearchResult =
+        EngineBridge.searchSongs(keyword, limit, offset)
+
+    suspend fun playUrl(songId: Long): PlayUrlInfo = EngineBridge.playUrl(songId)
 
     // ------------------------------------------------------------------ 下载控制
 
@@ -260,6 +269,62 @@ object DownloadController {
             val result = EngineBridge.startDownload(request.toString())
             val title = result.optString("title", res.title)
             AppLog.i(TAG, "开始下载：$title，共 ${result.optInt("total", res.trackCount)} 首，位置=${SafStore.currentLabel(appContext)}")
+            startForegroundAndWakeLock(title)
+            startPolling()
+            true
+        } catch (t: Throwable) {
+            cleanStagingIfNeeded(stagingDir)
+            _messages.tryEmit(t.message ?: "创建下载任务失败")
+            false
+        }
+    }
+
+    /** 从统一下载列表创建下载任务。条目在任务完成后由 finishTask 自动清理。 */
+    suspend fun startFromList(entries: List<SongSummary>): Boolean = withBusy("正在创建下载任务…") {
+        if (entries.isEmpty()) {
+            _messages.tryEmit("下载列表为空")
+            return@withBusy false
+        }
+        if (LyricsBackfillController.state.value.isBusy) {
+            _messages.tryEmit("正在补充歌词，请等待完成后再开始下载")
+            return@withBusy false
+        }
+        val target = SafStore.currentTarget(appContext)
+        val inPlace = target is SaveTarget.AppDir
+        val stagingDir: File
+        if (inPlace) {
+            stagingDir = (target as SaveTarget.AppDir).dir
+        } else {
+            stagingDir = File(EngineBridge.stagingRoot(), "task_${System.currentTimeMillis()}")
+            stagingDir.mkdirs()
+        }
+        val tracks = JSONArray()
+        entries.forEachIndexed { index, track ->
+            tracks.put(JSONObject().apply {
+                put("id", track.id)
+                put("no", index + 1)
+                put("title", track.title)
+                put("artists", track.artists)
+                put("album", track.album)
+                put("duration_ms", track.durationMs)
+                put("cover", track.cover)
+                put("fee", track.fee)
+            })
+        }
+        val request = JSONObject().apply {
+            put("kind", "list")
+            put("id", System.currentTimeMillis().toString())
+            put("title", "下载列表")
+            put("staging_dir", stagingDir.absolutePath)
+            put("in_place", inPlace)
+            put("subfolder", "")
+            put("tracks", tracks)
+        }
+        try {
+            val result = EngineBridge.startDownload(request.toString())
+            val title = result.optString("title", "下载列表")
+            val total = result.optInt("total", entries.size)
+            AppLog.i(TAG, "从下载列表开始下载：$title，共 $total 首，位置=${SafStore.currentLabel(appContext)}")
             startForegroundAndWakeLock(title)
             startPolling()
             true
@@ -442,6 +507,16 @@ object DownloadController {
         DownloadService.stop(appContext)
         NotificationHelper.cancel(appContext)
         NotificationHelper.notifyFinished(appContext, st)
+        // 统一下载列表：任务结束（完成或部分失败）后，已成功/跳过的歌曲自动移出列表；
+        // 取消、暂停或失败条目保留在列表中，便于稍后重试。
+        if (st.task?.kind == "list" && (st.status == "completed" || st.status == "failed")) {
+            val completedIds = st.items
+                .filter { it.isFinished && it.error.isBlank() }
+                .map { it.id }
+            if (completedIds.isNotEmpty()) {
+                DownloadListStore.removeIds(completedIds)
+            }
+        }
         AppLog.i(TAG, "任务结束：${st.status} 完成=${st.counts.done} 失败=${st.counts.failed} 跳过=${st.counts.skipped}")
         when (st.status) {
             "completed" -> _messages.tryEmit("下载完成：${st.counts.done} 首成功，${st.counts.skipped} 首跳过")

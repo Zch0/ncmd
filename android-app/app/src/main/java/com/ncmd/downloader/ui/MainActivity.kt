@@ -20,6 +20,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.ncmd.downloader.R
 import com.ncmd.downloader.core.DownloadController
+import com.ncmd.downloader.core.DownloadListStore
 import com.ncmd.downloader.core.EngineBridge
 import com.ncmd.downloader.core.ImageLoader
 import com.ncmd.downloader.core.SafStore
@@ -28,6 +29,7 @@ import com.ncmd.downloader.core.Ui
 import com.ncmd.downloader.databinding.ActivityMainBinding
 import com.ncmd.downloader.databinding.DialogConfirmDownloadBinding
 import com.ncmd.downloader.model.ResolveResult
+import com.ncmd.downloader.model.SongSummary
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -53,16 +55,6 @@ class MainActivity : AppCompatActivity() {
             lifecycleScope.launch { DownloadController.loginWithCookie(cookie) }
         }
     }
-
-    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted) {
-            Snackbar.make(binding.root, "未授予通知权限，下载仍会继续，但无法显示进度通知", Snackbar.LENGTH_LONG).show()
-        }
-        // 权限结果返回后继续执行下载
-        pendingStartAction?.invoke()
-        pendingStartAction = null
-    }
-    private var pendingStartAction: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -97,6 +89,17 @@ class MainActivity : AppCompatActivity() {
     private fun setupToolbar() {
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_url_download -> {
+                    binding.scroll.smoothScrollTo(0, 0)
+                    binding.tilLink.requestFocus()
+                    true
+                }
+                R.id.action_search -> {
+                    startActivity(Intent(this, SearchActivity::class.java)); true
+                }
+                R.id.action_download_list -> {
+                    startActivity(Intent(this, DownloadListActivity::class.java)); true
+                }
                 R.id.action_settings -> {
                     startActivity(Intent(this, SettingsActivity::class.java)); true
                 }
@@ -211,6 +214,16 @@ class MainActivity : AppCompatActivity() {
                 launch {
                     DownloadController.messages.collect { msg ->
                         Snackbar.make(binding.root, msg, Snackbar.LENGTH_LONG).show()
+                    }
+                }
+                launch {
+                    DownloadListStore.items.collect { list ->
+                        val title = if (list.isNotEmpty()) {
+                            getString(R.string.menu_download_list) + "(${list.size})"
+                        } else {
+                            getString(R.string.menu_download_list)
+                        }
+                        binding.toolbar.menu.findItem(R.id.action_download_list)?.title = title
                     }
                 }
             }
@@ -344,7 +357,8 @@ class MainActivity : AppCompatActivity() {
     private fun doResolve(text: String) {
         lifecycleScope.launch {
             try {
-                val result = DownloadController.resolve(text)
+                // full=true：歌单等资源获取完整曲目，便于整体加入统一下载列表
+                val result = DownloadController.resolve(text, full = true)
                 pendingResolve = result
                 showConfirmDialog(result)
             } catch (t: Throwable) {
@@ -363,48 +377,50 @@ class MainActivity : AppCompatActivity() {
         dialogBinding.tvTarget.text = SafStore.currentLabel(this)
         ImageLoader.load(dialogBinding.ivCover, result.cover, R.drawable.ic_music_note)
 
+        val previewTracks = result.tracks.take(8)
         val preview = buildString {
-            append(getString(R.string.confirm_preview, result.tracks.size))
-            result.tracks.take(8).forEachIndexed { index, track ->
+            append(getString(R.string.confirm_preview, previewTracks.size))
+            previewTracks.forEachIndexed { index, track ->
                 append("\n${index + 1}. ${track.title}")
                 if (track.artists.isNotBlank()) append(" - ${track.artists}")
             }
-            if (result.previewTruncated || result.trackCount > result.tracks.size) {
+            if (result.trackCount > previewTracks.size) {
                 append("\n" + getString(R.string.confirm_more, result.trackCount))
             }
         }
         dialogBinding.tvPreview.text = preview
 
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.confirm_title)
+            .setTitle(R.string.confirm_add_title)
             .setView(dialogBinding.root)
-            .setPositiveButton(R.string.start_download) { _, _ -> startDownloadAfterChecks(result) }
+            .setPositiveButton(R.string.add_to_download_list) { _, _ -> addToDownloadList(result) }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    private fun startDownloadAfterChecks(result: ResolveResult) {
-        if (SettingsStore.wifiOnly && !DownloadController.isOnWifi()) {
-            MaterialAlertDialogBuilder(this)
-                .setTitle("当前不是 WiFi 网络")
-                .setMessage("设置中开启了\"仅 WiFi 下载\"。是否仍然使用移动网络下载？")
-                .setPositiveButton("继续下载") { _, _ -> requestNotificationThenStart(result) }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
-            return
+    private fun addToDownloadList(result: ResolveResult) {
+        val tracks = result.tracks.map { track ->
+            SongSummary(
+                id = track.id,
+                title = track.title,
+                artists = track.artists,
+                album = track.album,
+                durationMs = track.durationMs,
+                cover = track.cover,
+                fee = 0,
+            )
         }
-        requestNotificationThenStart(result)
-    }
-
-    private fun requestNotificationThenStart(result: ResolveResult) {
-        val needPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        val startAction: () -> Unit = { lifecycleScope.launch { DownloadController.start(result) } }
-        if (needPermission) {
-            pendingStartAction = startAction
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        val added = DownloadListStore.addAll(tracks)
+        if (added > 0) {
+            Snackbar.make(
+                binding.root,
+                getString(R.string.download_list_added_from_url, added),
+                Snackbar.LENGTH_LONG,
+            ).setAction(R.string.download_list_view) {
+                startActivity(Intent(this, DownloadListActivity::class.java))
+            }.show()
         } else {
-            startAction()
+            Snackbar.make(binding.root, R.string.already_in_download_list, Snackbar.LENGTH_SHORT).show()
         }
     }
 

@@ -39,10 +39,10 @@
     <string name="home_resume">继续</string>
     <string name="home_cancel_task">取消任务</string>
     <string name="home_guide_title">新手指引</string>
-    <string name="home_guide_content">1. 点击上方按钮登录网易云账号（网页登录后自动获取 Cookie）\n2. 复制网易云音乐中的歌曲/歌单分享链接\n3. 粘贴到输入框，点击"开始下载"\n4. 确认歌单名称与音质后开始，可在设置中选择保存文件夹（支持 SD 卡）</string>
+    <string name="home_guide_content">1. 点击上方按钮登录网易云账号（网页登录后自动获取 Cookie）\n2. 复制网易云音乐中的歌曲/歌单分享链接，粘贴后加入下载列表\n3. 也可在顶部菜单「搜索歌曲」中搜索并勾选试听/加入下载列表\n4. 打开「下载列表」确认曲目后点击开始下载，可在设置中选择保存文件夹（支持 SD 卡）</string>
     <string name="home_help_more">查看完整使用说明</string>
     <string name="home_first_run_title">欢迎使用 NCM 下载器</string>
-    <string name="home_first_run_message">只需 3 步即可开始：\n① 登录账号（Cookie 自动获取）\n② 粘贴歌曲/歌单链接\n③ 确认后开始下载\n\n建议先到"设置 → 保活"完成保活优化，避免下载被系统中断。</string>
+    <string name="home_first_run_message">只需 3 步即可开始：\n① 登录账号（Cookie 自动获取）\n② 通过「链接下载」或「搜索歌曲」加入下载列表\n③ 在下载列表确认曲目后开始下载\n\n建议先到"设置 → 保活"完成保活优化，避免下载被系统中断。</string>
     <string name="home_first_run_go">开始使用</string>
 
     <!-- 确认对话框 -->

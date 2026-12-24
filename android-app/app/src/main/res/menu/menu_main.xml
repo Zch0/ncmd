@@ -2,18 +2,33 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_url_download"
+        android:icon="@drawable/ic_link"
+        android:title="@string/menu_url_download"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_search"
+        android:icon="@drawable/ic_ui_search"
+        android:title="@string/menu_search"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_download_list"
+        android:icon="@drawable/ic_download"
+        android:title="@string/menu_download_list"
+        app:showAsAction="ifRoom" />
+    <item
         android:id="@+id/action_help"
         android:icon="@drawable/ic_help"
         android:title="@string/home_help_more"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
     <item
         android:id="@+id/action_log"
         android:icon="@drawable/ic_log"
         android:title="@string/log_title"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
     <item
         android:id="@+id/action_settings"
         android:icon="@drawable/ic_settings"
         android:title="@string/settings_title"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
 </menu>
