@@ -76,15 +76,15 @@ bash scripts/build.sh assembleDebug
 
 仓库自带工作流 [`.github/workflows/release.yml`](../.github/workflows/release.yml)：
 
-- 推送 `v*` 标签（标签必须与 `versionName` 一致）→ 自动构建 **debug + release** 两个 APK，
+- 推送 `v*` 标签（标签必须与 `versionName` 一致）→ 仅自动构建 **release** APK，
   并创建/更新 GitHub Release；
-- Actions 页面手动 `Run workflow` → 构建并上传 artifact（可关闭 Release，只验证构建）。
+- Actions 页面手动 `Run workflow` → 构建 release 并上传 artifact（可关闭 Release，只验证构建）。
 
 工作流环境：`ubuntu-latest` + JDK 17（temurin）+ Python 3.14（`setup-python`，Chaquopy 要求构建机
 Python 与内置版本 major.minor 一致）+ Android SDK 35（`platforms;android-35`、`build-tools;35.0.0`）
 + Gradle 8.13（`gradle/actions/setup-gradle`，带缓存）。构建前写入 `android-app/local.properties`
-的 `sdk.dir`，然后分别调用 `scripts/build.sh assembleDebug` 与 `scripts/build.sh assembleRelease`
-（有 `toolchain/` 用便携工具链，否则用 `PATH` 中的 `gradle`，再回退 `gradlew`）。
+的 `sdk.dir`，然后调用 `scripts/build.sh assembleRelease`（仅 Release 自动构建；有 `toolchain/` 用便携工具链，
+否则用 `PATH` 中的 `gradle`，再回退 `gradlew`）。
 
 发布新版本：
 

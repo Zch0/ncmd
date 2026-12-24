@@ -16,8 +16,7 @@
 - 直接下载：到 [Releases](https://github.com/Zch0/ncmd/releases) 下载最新版本
   （Android 8.0+，arm64-v8a / x86_64）：
   - `NCMDownloader-<版本>-release.apk`：release 构建（非 debuggable），**推荐日常使用**；
-  - `NCMDownloader-<版本>-debug.apk`：debug 构建（可调试），适合排查问题。
-- 两个变体使用同一签名密钥，可互相覆盖安装；Release 还附带各自的 `.sha256`。
+  - Release 同时附带 `.sha256` 校验文件。CI 仅自动构建 release 变体（debug 可按需本地构建）。
 - 或从源码自行构建（见下文「构建」）。
 
 > Release 中的 APK 由 GitHub Actions 在推送 `v*` 标签时自动构建并发布（默认使用仓库内测试签名，
@@ -26,13 +25,22 @@
 ## 功能
 
 - **Cookie 登录（傻瓜式）**：App 内打开网易云网页，登录成功后自动抓取 `MUSIC_U` Cookie；也支持手动粘贴 Cookie。
-- **主页**
+- **主页（链接下载）**
   - 账号状态：昵称、UID、VIP 状态（黑胶VIP/音乐包/非VIP）、头像。
   - 链接输入框：支持网易云 App 分享文本、网页链接、纯 ID；歌曲 / 歌单 / 专辑 / 歌手 / 用户。
-  - 开始下载前弹窗确认：资源名称、类型、数量、音质、保存位置。
+  - 解析后弹窗确认资源信息，并将完整曲目加入“下载列表”（与搜索歌曲统一）。
   - 下载进度：总进度、成功/失败/跳过统计、实时速度与剩余时间；**可展开查看逐曲进度**。
   - 下载位置：应用私有目录（默认，无需授权）或系统文件选择器选择的任意文件夹（含 SD 卡）。
   - 新手指引与首次使用引导。
+- **应用内搜索与试听**
+  - 顶部菜单分为「链接下载」「搜索歌曲」「下载列表」三项入口。
+  - 搜索歌曲/歌手/专辑，结果展示封面、歌名、歌手、专辑、时长与 VIP 标记；支持上滑分页加载。
+  - 封面上的播放按钮可在线试听（MediaPlayer），底部提供可拖动进度条与播放/暂停/关闭。
+  - 每首歌后的复选框可加入/移出统一下载列表。
+- **统一下载列表**
+  - 搜索勾选的单曲与 URL 解析的歌单/专辑/单曲等共用同一列表，持久化保存（重启/更新不丢失）。
+  - 可查看、移出、清空、拖动排序；点击「开始下载」后创建统一下载任务。
+  - 列表条目在下载完成（或部分成功）后自动移出已成功歌曲，失败/取消的条目保留便于重试。
 - **补充缺失歌词**：设置 → 下载 → “补充缺失歌词”。遍历已下载目录，通过音频标签中
   的网易云歌曲 ID（默认写入 comment）精确恢复歌词；无 ID 时用标题/歌手/专辑/时长搜索匹配
   （高置信度才写入）；并可把旧版遗留的 `xxx.lrc.txt` 转换为 `xxx.lrc`。
@@ -125,11 +133,11 @@ adb install -r android-app/app/build/outputs/apk/debug/app-debug.apk
 
 - 工作流：[`.github/workflows/release.yml`](.github/workflows/release.yml)
 - 触发方式：
-  - 推送版本标签（如 `v1.0.1`）→ 自动构建并发布 Release；
+  - 推送版本标签（如 `v1.1.0`）→ 自动构建并发布 Release；
   - Actions 页面手动 `Run workflow`（可选是否发布 Release，关闭时只上传 artifact）。
-- 流程：JDK 17 + Python 3.14 + Android SDK 35 → `assembleDebug` + `assembleRelease` →
-  对两个 APK 分别校验（包名 / 版本 / minSdk / 内嵌 Python 资产 / 签名，且两变体签名必须一致）→
-  上传 artifact → 创建 Release（附 debug、release 两个 APK 与各自的 `.sha256`）。
+- 流程：JDK 17 + Python 3.14 + Android SDK 35 → `assembleRelease`（仅 Release 自动构建）→
+  校验（包名 / 版本 / minSdk / 内嵌 Python 资产 / 签名 / 非 debuggable）→
+  上传 artifact → 创建 Release（附 release APK 与 `.sha256`）。
 - 发布新版本：修改 `android-app/app/build.gradle.kts` 中的 `versionCode`/`versionName` 并提交，
   再打与 `versionName` 一致的标签：
 
@@ -154,8 +162,8 @@ adb install -r android-app/app/build/outputs/apk/debug/app-debug.apk
 
 ## 交付物
 
-- 可安装 APK：从 [Releases](https://github.com/Zch0/ncmd/releases) 下载（release + debug 两个变体，
-  由 Actions 自动构建）；本地构建产物在 `android-app/app/build/outputs/apk/{debug,release}/`
+- 可安装 APK：从 [Releases](https://github.com/Zch0/ncmd/releases) 下载（CI 自动构建 release 变体）；
+  本地构建产物在 `android-app/app/build/outputs/apk/{debug,release}/`
   （按 `.gitignore` 不入库）
 - 源码：`android-app/`（Kotlin UI + Python 引擎）、`pyncm/`（内置 pyncm 源码）、
   `scripts/`、`docs/`
@@ -196,6 +204,15 @@ python3 scripts/test_backfill.py
   与断点续传。构建环境无 Android 运行时，未做真机运行验证（如实说明）。
 
 ## 更新记录
+
+- **v1.1.0**（2026-12-24）：应用内搜索、试听与统一下载列表（versionCode 2）。
+  - 新增搜索页：Cloudsearch 搜索歌曲，展示封面/歌名/歌手/专辑/时长/VIP；封面播放按钮在线试听，
+    底部可拖动试听进度条；每曲复选框加入统一下载列表。
+  - 新增统一下载列表页：搜索歌曲与 URL 解析的歌单/专辑/单曲统一加入，持久化保存，
+    支持移出/清空/拖动排序，开始下载完成后自动移出成功条目。
+  - 主页菜单拆分「链接下载」「搜索歌曲」「下载列表」；URL 解析改为将完整曲目加入下载列表。
+  - 引擎新增 `search_songs` / `get_play_url` / `start_download(kind=list)`，`resolve_link` 支持完整曲目。
+  - CI/CD 改为仅自动构建并发布 release APK。
 
 - **v1.0.0**（2026-12-02）：首次公开发布（versionCode 1）。
   - 核心链路：Chaquopy 内嵌 Python + pyncm 完成登录、解析、下载、打标签、歌词；Kotlin
